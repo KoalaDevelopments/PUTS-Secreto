@@ -38,6 +38,7 @@ Every non-2xx response has this body:
 | 409 | `already_drawn` | `POST /draw` on an event already drawn. |
 | 409 | `not_drawn` | `GET /me/match` before the draw. |
 | 422 | `draw_impossible` | Fewer than 3 participants, or exclusions make a valid draw impossible. |
+| 500 | `internal_error` | Unexpected server error. |
 
 ## Models
 

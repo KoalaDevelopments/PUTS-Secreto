@@ -48,7 +48,8 @@ export type ErrorCode =
   | "event_closed"
   | "already_drawn"
   | "not_drawn"
-  | "draw_impossible";
+  | "draw_impossible"
+  | "internal_error";
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string; details?: unknown[] };
