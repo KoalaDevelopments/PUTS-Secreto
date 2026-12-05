@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "puts-secreto-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "puts-secreto",
+      // Replace with the id printed by `wrangler d1 create puts-secreto` before the first deploy.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "BASE_URL": "https://secreto.puts.koaladevelopments.com",
+    "ADMIN_ORIGINS": "http://localhost:5173",
+    // Deep link verification. Fill before shipping the app (step 4).
+    "APPLE_APP_IDS": "",
+    "ANDROID_PACKAGE": "",
+    "ANDROID_SHA256_FINGERPRINTS": ""
+  }
+  // Secret (not in this file): ADMIN_KEY. Set with `wrangler secret put ADMIN_KEY`, and in .dev.vars for local dev.
+}
