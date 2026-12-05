@@ -8,7 +8,7 @@
 PRODUCT_NAME = puts_secreto
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.koaladevelopments.apps.putsSecreto
+PRODUCT_BUNDLE_IDENTIFIER = com.koaladevelopments.puts.secreto
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.koaladevelopments.apps. All rights reserved.
