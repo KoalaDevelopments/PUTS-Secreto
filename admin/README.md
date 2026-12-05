@@ -13,6 +13,8 @@ npm run dev                  # http://127.0.0.1:5173
 
 `npm test` (vitest), `npm run typecheck`.
 
+Smoke test against a real API (through the proxy): run the API with `wrangler dev`, the panel with `npm run dev`, then `ADMIN_SMOKE_URL=http://127.0.0.1:5173 npm test -- admin.integration`.
+
 ## How the admin key is protected
 
 The browser only calls same-origin `/api/*`. The Vite dev/preview server proxies it to `API_BASE_URL` and adds `Authorization: Bearer ADMIN_KEY` (see `vite.config.ts`). The key lives only in `.env.local` (git-ignored) and never enters the JS bundle, and the API needs no CORS. Consequence: the panel must be served by `npm run dev` or `npm run preview`; a static `dist/` on another host won't authenticate.
