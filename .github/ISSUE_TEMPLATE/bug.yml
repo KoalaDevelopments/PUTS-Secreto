@@ -1,0 +1,34 @@
+name: Bug
+description: Something is broken or behaves differently than expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the screen, endpoint or component, and a screenshot or log if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Platform, OS, browser or device where it happens.
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
