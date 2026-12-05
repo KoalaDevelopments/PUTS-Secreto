@@ -1,15 +1,32 @@
-// Placeholder owned by the "UI - Painel admin" track: replace freely.
-// Only shows that the core is wired (lists events or the API error).
-import { useEvents } from "@core";
+import "./ui/kodev";
+import "./ui/styles/app.css";
+import { Button, Card } from "./ui/kodev";
+import { Shell } from "./ui/components/Shell";
+import { ToastProvider } from "./ui/components/Toasts";
+import { paths, useRoute } from "./ui/router";
+import { CreateEventScreen, EditEventScreen } from "./ui/screens/EventFormScreen";
+import { EventDetailScreen } from "./ui/screens/EventDetailScreen";
+import { EventsListScreen } from "./ui/screens/EventsListScreen";
 
 export default function App() {
-  const { data, error, isPending } = useEvents();
-  if (isPending) return <p>Carregando…</p>;
-  if (error) return <p role="alert">{error.message} ({error.code})</p>;
+  const route = useRoute();
   return (
-    <main>
-      <h1>PUTS Secreto · Admin</h1>
-      <ul>{data.map((e) => <li key={e.id}>{e.name} · {e.code} · {e.status}</li>)}</ul>
-    </main>
+    <ToastProvider>
+      <Shell>
+        {route.name === "list" ? <EventsListScreen /> : null}
+        {route.name === "new" ? <CreateEventScreen /> : null}
+        {route.name === "event" ? <EventDetailScreen key={route.id} id={route.id} /> : null}
+        {route.name === "edit" ? <EditEventScreen key={route.id} id={route.id} /> : null}
+        {route.name === "notFound" ? (
+          <Card>
+            <h1 className="title">Página não encontrada</h1>
+            <p className="body ui-muted">Esse endereço não existe no painel.</p>
+            <Button variant="secondary" href={paths.list}>
+              Ver amigos secretos
+            </Button>
+          </Card>
+        ) : null}
+      </Shell>
+    </ToastProvider>
   );
 }
