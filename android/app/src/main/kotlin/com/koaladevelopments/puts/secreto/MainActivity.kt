@@ -1,4 +1,4 @@
-package com.koaladevelopments.apps.puts_secreto
+package com.koaladevelopments.puts.secreto
 
 import io.flutter.embedding.android.FlutterActivity
 
