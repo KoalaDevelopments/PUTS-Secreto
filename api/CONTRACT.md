@@ -4,7 +4,7 @@ Status: **v1, alpha**. This is the source of truth for the admin panel (`admin/`
 Shapes are also exported as TypeScript types in [`src/contract.ts`](src/contract.ts).
 
 - Runtime: Cloudflare Workers + Hono, storage on D1.
-- Base URL (prod): `https://secreto.koaladevelopments.com` (subject to change). Local: `http://localhost:8787` (`wrangler dev`).
+- Base URL (prod): `https://secreto.puts.koaladevelopments.com` (subject to change). Local: `http://localhost:8787` (`wrangler dev`).
 - All bodies are JSON (`Content-Type: application/json`). All timestamps are ISO 8601 UTC strings. Dates without time are `YYYY-MM-DD`.
 - Money is an integer in **cents** plus `currency` (always `"BRL"` in v1).
 - IDs are opaque strings (UUID v4). Do not parse them.
