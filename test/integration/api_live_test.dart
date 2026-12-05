@@ -13,6 +13,7 @@ import 'package:puts_secreto/core/api/secreto_exception.dart';
 import 'package:puts_secreto/core/config/api_config.dart';
 import 'package:puts_secreto/core/links/join_code.dart';
 import 'package:puts_secreto/core/session/secreto_session.dart';
+import 'package:puts_secreto/core/repository/http_secreto_repository.dart';
 import 'package:puts_secreto/core/storage/token_store.dart';
 
 void main() {
@@ -164,6 +165,43 @@ void main() {
         ),
       );
       expect(await ana.memberships(), isEmpty);
+    } finally {
+      await admin('DELETE', '/admin/events/$eventId');
+    }
+  }, skip: skip);
+
+  test('HttpSecretoRepository against the real API', () async {
+    final created = await admin('POST', '/admin/events', {'name': 'Repo'});
+    final event = created['event'] as Map<String, dynamic>;
+    final eventId = event['id'] as String;
+    final code = event['code'] as String;
+    try {
+      HttpSecretoRepository device() => HttpSecretoRepository.create(
+        config: ApiConfig(baseUrl: Uri.parse(baseUrl!)),
+        store: InMemoryTokenStore(),
+      );
+      final a = device(), b = device(), c = device();
+      await a.joinEvent(code: code, name: 'A');
+      // Re-opening the invite on the same device doesn't hit name_taken.
+      expect((await a.joinEvent(code: code, name: 'A')).id, eventId);
+      await b.joinEvent(code: code, name: 'B');
+      await c.joinEvent(code: code, name: 'C');
+      final item = await b.addWishlistItem(eventId, title: 'Caneca');
+      await b.updateWishlistItem(
+        eventId,
+        item.id,
+        title: 'Caneca azul',
+        url: 'https://a.com/c',
+      );
+      expect(await a.match(eventId), isNull);
+      await admin('POST', '/admin/events/$eventId/draw');
+      final joined = await a.joinedEvents();
+      expect(joined.single.isDrawn, isTrue);
+      final m = await a.match(eventId);
+      expect(m!.receiver.name, isNot('A'));
+      if (m.receiver.name == 'B') {
+        expect(m.wishlist.single.title, 'Caneca azul');
+      }
     } finally {
       await admin('DELETE', '/admin/events/$eventId');
     }
