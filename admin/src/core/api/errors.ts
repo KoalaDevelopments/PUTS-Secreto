@@ -15,6 +15,7 @@ export const DEFAULT_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   draw_impossible:
     "Não dá para sortear: são necessários pelo menos 3 participantes e as restrições precisam permitir um sorteio válido.",
   network_error: "Não foi possível falar com o servidor. Verifique a conexão e o API_BASE_URL.",
+  internal_error: "Erro interno no servidor. Tente de novo em instantes.",
   unknown: "Erro inesperado.",
 };
 
