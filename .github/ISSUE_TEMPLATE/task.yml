@@ -1,0 +1,37 @@
+name: Task
+description: Feature, improvement or maintenance work
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - App (Flutter)
+        - API (Workers + D1)
+        - Admin panel
+        - UI / Design System
+        - Tooling / CI
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should exist when this is done, and why.
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Reference
+      description: API contract section, Design System component/token, or design link.
+  - type: textarea
+    id: done
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] Behavior matches the goal and the reference
+        - [ ] Matches API contract v1 / Design System when applicable
+        - [ ] Tests added, CI green

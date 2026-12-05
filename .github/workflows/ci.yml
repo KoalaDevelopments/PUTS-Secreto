@@ -1,0 +1,85 @@
+# Base CI. Other workflows (deploy, release, ...) go in separate files.
+# Each job skips itself while its package does not exist on the branch yet.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (Flutter)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # kodev_ui is a private git dependency. KODEV_PACKAGES_TOKEN is a
+      # fine-grained PAT with read access to KoalaDevelopments/KODevUI.
+      - name: Authenticate private git dependencies
+        env:
+          TOKEN: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/KoalaDevelopments/".insteadOf "https://github.com/KoalaDevelopments/"
+          fi
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+  api:
+    name: API (Workers)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - id: pkg
+        working-directory: .
+        run: echo "exists=$([ -f api/package-lock.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.pkg.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm ci
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm run typecheck
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm test
+
+  admin:
+    name: Admin (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - id: pkg
+        working-directory: .
+        run: echo "exists=$([ -f admin/package-lock.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.pkg.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm ci
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm run typecheck
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm test
