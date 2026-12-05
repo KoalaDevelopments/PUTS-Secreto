@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "kodev:tokens": "node scripts/gen-kodev-tokens.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.5",

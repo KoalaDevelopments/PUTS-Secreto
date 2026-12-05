@@ -1,0 +1,87 @@
+/* Panel layout. Only KODev tokens (src/ui/kodev/tokens.css): no raw colors, sizes from the space scale. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-mono); }
+h1, h2, h3, p, ul, dl, dd, pre { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.ui-muted { color: var(--ink-muted); }
+.ui-accent { color: var(--ink-accent); }
+.ui-strong { font-weight: 700; }
+
+/* Web grid: margin grid-web-margin, max width grid-web-max-width; tablet margin below 1024px. */
+.ui-container { width: 100%; max-width: calc(var(--grid-web-max-width) + 2 * var(--grid-tablet-margin)); margin: 0 auto; padding: 0 var(--grid-tablet-margin); }
+@media (max-width: 767px) { .ui-container { padding: 0 var(--grid-mobile-margin); } }
+
+.ui-topbar { border-bottom: 1px solid var(--border); background: var(--bg); }
+.ui-topbar__inner { display: flex; align-items: center; min-height: 56px; }
+.ui-topbar__brand { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--ink); text-decoration: none; }
+.ui-topbar__product { color: var(--ink-muted); text-transform: uppercase; }
+.ui-main { padding-top: var(--space-12); padding-bottom: var(--space-16); }
+
+.ui-pagehead { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-12); }
+.ui-pagehead__row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-6); }
+.ui-pagehead__title { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.ui-pagehead__title h1 { overflow-wrap: anywhere; }
+.ui-pagehead__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.ui-pagehead__actions { display: flex; gap: var(--space-3); }
+.ui-back { display: inline-flex; align-items: center; gap: var(--space-2); align-self: flex-start; color: var(--ink-muted); text-decoration: none; text-transform: uppercase; }
+.ui-back:hover { color: var(--ink); }
+
+.ui-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: 2px solid var(--danger); color: var(--danger); }
+
+/* Events list */
+.ui-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--grid-web-gutter); }
+.ui-eventcard { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; }
+.ui-eventcard__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ui-eventcard__name { overflow-wrap: anywhere; }
+.ui-facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+.ui-empty { display: flex; flex-direction: column; gap: var(--space-4); max-width: 560px; }
+
+/* Forms */
+.ui-formcard { max-width: 720px; }
+.ui-form { display: flex; flex-direction: column; gap: var(--space-6); }
+.ui-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-6); }
+.ui-form__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
+.ui-select { appearance: none; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - var(--space-6)) 50%, calc(100% - var(--space-4)) 50%; background-size: var(--space-2) var(--space-2); background-repeat: no-repeat; padding-right: var(--space-12); }
+.ui-select option { background: var(--bg-raised); color: var(--ink); }
+
+/* Event detail */
+.ui-detail { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--grid-web-gutter); align-items: start; }
+@media (max-width: 1023px) { .ui-detail { grid-template-columns: 1fr; } .ui-detail__side { order: -1; } }
+.ui-detail__main { display: flex; flex-direction: column; gap: var(--space-12); }
+.ui-detail__side { display: flex; flex-direction: column; gap: var(--space-6); position: sticky; top: var(--space-6); }
+
+.ui-section { display: flex; flex-direction: column; gap: var(--space-4); }
+.ui-section__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+.ui-section__head p { margin-top: var(--space-1); }
+.ui-empty-line { padding: var(--space-4) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+.ui-list { border-top: 1px solid var(--border); }
+.ui-list__item { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.ui-list__main { flex: 1; min-width: 0; }
+.ui-list__main p { overflow-wrap: anywhere; }
+.ui-list__actions { display: flex; gap: var(--space-1); flex: none; }
+
+.ui-draw { display: flex; flex-direction: column; gap: var(--space-4); }
+.ui-draw--done { border-color: var(--success); }
+.ui-draw__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-6); }
+.ui-draw__head p { margin-top: var(--space-1); max-width: 60ch; }
+.ui-issues { display: flex; flex-direction: column; gap: var(--space-2); padding-left: var(--space-4); border-left: 4px solid var(--danger); }
+
+.ui-exclusion-form { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-2); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-raised); }
+.ui-exclusion-form__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+
+.ui-share { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-code { letter-spacing: 0.24em; margin-bottom: var(--space-2); }
+.ui-link { overflow-wrap: anywhere; margin-bottom: var(--space-2); }
+.ui-share__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+.ui-share__actions .kd-btn--block { grid-column: 1 / -1; }
+.ui-share__note { margin-top: var(--space-2); letter-spacing: normal; }
+.ui-danger-zone { display: flex; flex-direction: column; align-items: flex-start; }
+
+.ui-token { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: 2px solid var(--border-strong); background: var(--bg); overflow-wrap: anywhere; white-space: pre-wrap; user-select: all; }
+
+.ui-toasts { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 10; display: flex; flex-direction: column; gap: var(--space-2); }

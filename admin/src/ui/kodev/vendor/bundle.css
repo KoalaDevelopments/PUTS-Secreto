@@ -1,0 +1,175 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap");
+
+/* Logo and Koalita: inline SVG; the single-ink parts draw with currentColor. */
+.kd-logo, .kd-koalita { display: inline-block; flex: none; line-height: 0; vertical-align: middle; }
+.kd-logo svg, .kd-koalita svg { display: block; overflow: visible; }
+.kd-logo--v1, .kd-logo--white, .kd-koalita--white { color: var(--palette-white); }
+.kd-logo--v2, .kd-logo--night, .kd-koalita--night { color: var(--palette-background); }
+.kd-koalita--lilac { color: var(--palette-secondary); }
+
+/* Button: square, IBM Plex Mono Bold; size md takes the body style, sm the caption style. */
+.kd-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; border: 2px solid transparent; border-radius: var(--radius-none); font-family: var(--font-mono); font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
+.kd-btn--md { min-height: 48px; padding: calc(var(--space-3) - 2px) calc(var(--space-6) - 2px); }
+.kd-btn--block { display: flex; width: 100%; }
+.kd-btn--sm { padding: calc(var(--space-2) - 2px) calc(var(--space-4) - 2px); text-transform: uppercase; }
+.kd-btn--primary { background: var(--accent); color: var(--on-accent); }
+.kd-btn--primary:hover { background: var(--accent-hover); }
+.kd-btn--primary:active { background: var(--accent-pressed); }
+.kd-btn--secondary { background: transparent; color: var(--ink); border-color: var(--border-strong); }
+.kd-btn--secondary:hover { border-color: var(--ink); }
+.kd-btn--secondary:active { background: var(--bg-raised); }
+.kd-btn--ghost { background: transparent; color: var(--ink-accent); }
+.kd-btn--ghost:hover { background: var(--bg-raised); }
+.kd-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.kd-btn:disabled, .kd-btn[aria-disabled="true"] { background: var(--bg-raised); border-color: transparent; color: var(--ink-muted); cursor: not-allowed; }
+
+/* Highlight: one solid box per line, as on the manual's posts. */
+.kd-highlight { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin: 0; }
+.kd-highlight__line { display: block; padding: 0 var(--space-2); font-weight: 700; color: var(--palette-white); }
+.kd-highlight--night .kd-highlight__line { background: var(--palette-background); }
+.kd-highlight--surface .kd-highlight__line { background: var(--palette-surface); }
+
+/* GradientMesh: the brand gradient behind content; the art always fills the box. */
+.kd-mesh { position: relative; overflow: hidden; isolation: isolate; color: var(--palette-white); }
+.kd-mesh__art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.kd-mesh__base { fill: var(--palette-background); }
+.kd-mesh__background { fill: var(--palette-background); }
+.kd-mesh__surface { fill: var(--palette-surface); }
+.kd-mesh__secondary { fill: var(--palette-secondary); }
+.kd-mesh__primary { fill: var(--palette-primary); }
+.kd-mesh__content { position: relative; height: 100%; }
+/* Icon: the manual's pixel icons; the glyph takes the text colour, tile draws the manual's square. */
+.kd-icon { display: inline-block; flex: none; vertical-align: middle; shape-rendering: crispEdges; }
+.kd-icon--tile { color: var(--palette-white); }
+.kd-icon__tile { fill: var(--palette-background); }
+/* Grafismo: KPixels in the element's own box and corners. fill draws them as one crisp SVG path in one
+   palette colour behind the children; mask clips the element to them (clip-path), so nothing here clips by radius. */
+.kd-grafismo { position: relative; isolation: isolate; }
+.kd-grafismo__art { position: absolute; top: 0; left: 0; z-index: -1; display: block; shape-rendering: crispEdges; pointer-events: none; }
+.kd-grafismo--primary .kd-grafismo__art { fill: var(--palette-primary); }
+.kd-grafismo--surface .kd-grafismo__art { fill: var(--palette-surface); }
+.kd-grafismo--secondary .kd-grafismo__art { fill: var(--palette-secondary); }
+.kd-grafismo--background .kd-grafismo__art { fill: var(--palette-background); }
+.kd-grafismo--white .kd-grafismo__art { fill: var(--palette-white); }
+
+/* IconButton: the Button variants in a square box; 48px meets the touch target, sm is for dense bars. */
+.kd-iconbtn { position: relative; flex: none; padding: 0; }
+.kd-iconbtn--md { width: 48px; height: 48px; }
+.kd-iconbtn--sm { width: 40px; height: 40px; }
+.kd-iconbtn.kd-btn--ghost:not(:disabled) { color: var(--ink); }
+
+/* AppBar: 56px bar on bg with a hairline below; the title takes the title style and truncates. */
+.kd-appbar { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-1); min-height: 56px; padding: var(--space-1) var(--space-2); background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--border); }
+.kd-appbar__title { flex: 1; min-width: 0; margin: 0; padding: 0 var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kd-appbar__leading, .kd-appbar__actions { display: flex; align-items: center; flex: none; }
+
+/* BottomNav: equal-width destinations; the current one is ink-accent with a 2px bar on top. */
+.kd-bottomnav { box-sizing: border-box; display: flex; background: var(--bg); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.kd-bottomnav__item { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 64px; margin: 0; padding: var(--space-2) var(--space-1); border: 0; background: none; color: var(--ink-muted); font: inherit; text-decoration: none; cursor: pointer; transition: color .12s ease; }
+.kd-bottomnav__item:hover { color: var(--ink); }
+.kd-bottomnav__item.is-active { color: var(--ink-accent); }
+.kd-bottomnav__item.is-active::before { content: ""; position: absolute; top: -1px; left: 50%; width: 24px; height: 2px; margin-left: -12px; background: currentColor; }
+.kd-bottomnav__item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.kd-bottomnav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: normal; }
+.kd-bottomnav__item.is-active .kd-bottomnav__label { font-weight: 700; }
+
+/* TextField: square 2px frame like the secondary button; focus turns the frame focus-ring, errors danger. */
+.kd-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.kd-field__label { color: var(--ink); font-weight: 700; text-transform: uppercase; }
+.kd-field__input { box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: calc(var(--space-3) - 2px) calc(var(--space-4) - 2px); border: 2px solid var(--border-strong); border-radius: var(--radius-none); background: transparent; color: var(--ink); outline: none; transition: border-color .12s ease; }
+textarea.kd-field__input { min-height: 96px; resize: vertical; }
+.kd-field__input::placeholder { color: var(--ink-muted); opacity: 1; }
+.kd-field__input:hover { border-color: var(--ink); }
+.kd-field__input:focus { border-color: var(--focus-ring); }
+.kd-field__input:disabled { background: var(--bg-raised); border-color: transparent; color: var(--ink-muted); cursor: not-allowed; }
+.kd-field__msg { margin: 0; color: var(--ink-muted); letter-spacing: normal; }
+.kd-field--error .kd-field__input { border-color: var(--danger); }
+.kd-field--error .kd-field__msg { color: var(--danger); }
+
+/* Checkbox and Switch: the native input sits invisible over the whole label; the box is drawn after it. */
+.kd-choice { position: relative; display: inline-flex; align-items: center; gap: var(--space-3); min-height: 48px; color: var(--ink); cursor: pointer; }
+.kd-choice__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.kd-choice__box { box-sizing: border-box; flex: none; display: inline-flex; align-items: center; border: 2px solid var(--border-strong); background: transparent; transition: background-color .12s ease, border-color .12s ease; }
+.kd-choice:hover .kd-choice__box { border-color: var(--ink); }
+.kd-choice__input:checked + .kd-choice__box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.kd-choice__input:focus-visible + .kd-choice__box { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.kd-choice--checkbox .kd-choice__box { width: 28px; height: 28px; }
+.kd-choice--checkbox .kd-icon { visibility: hidden; }
+.kd-choice--checkbox .kd-choice__input:checked + .kd-choice__box .kd-icon { visibility: visible; }
+.kd-choice--switch .kd-choice__box { width: 52px; height: 28px; }
+.kd-choice--switch .kd-choice__box::after { content: ""; width: 16px; height: 16px; margin-left: 4px; background: var(--ink-muted); transition: transform .12s ease; }
+.kd-choice--switch .kd-choice__input:checked + .kd-choice__box::after { transform: translateX(24px); background: var(--on-accent); }
+.kd-choice.is-disabled { color: var(--ink-muted); cursor: not-allowed; }
+.kd-choice.is-disabled .kd-choice__box, .kd-choice.is-disabled .kd-choice__input:checked + .kd-choice__box { background: var(--bg-raised); border-color: var(--border); color: var(--ink-muted); }
+.kd-choice.is-disabled .kd-choice__box::after { background: var(--border-strong); }
+
+/* Card: bg-raised panel with a hairline and radius-md; interactive cards strengthen the hairline on hover. */
+.kd-card { box-sizing: border-box; display: block; margin: 0; padding: var(--space-6); background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--ink); font: inherit; text-align: left; text-decoration: none; }
+button.kd-card { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; } /* buttons centre their content vertically */
+.kd-card--interactive { cursor: pointer; transition: border-color .12s ease; }
+.kd-card--interactive:hover { border-color: var(--border-strong); }
+.kd-card--interactive:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Tag: small square label in caption caps; accent is solid, the others are outlined in their colour. */
+.kd-tag { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px calc(var(--space-2) - 1px); border: 1px solid transparent; font-weight: 700; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+.kd-tag--neutral { border-color: var(--border-strong); color: var(--ink); }
+.kd-tag--accent { background: var(--accent); color: var(--on-accent); }
+.kd-tag--success { border-color: var(--success); color: var(--success); }
+.kd-tag--danger { border-color: var(--danger); color: var(--danger); }
+
+/* Dialog: a bg-raised panel (radius-md) over the page dimmed by palette-background. */
+.kd-dialog { box-sizing: border-box; width: min(calc(100% - 2 * var(--space-4)), 480px); max-height: calc(100% - 2 * var(--space-4)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-raised); color: var(--ink); }
+.kd-dialog::backdrop { background: rgba(14, 7, 33, .8); background: color-mix(in srgb, var(--palette-background) 80%, transparent); } /* rgba = palette-background, for browsers whose ::backdrop cannot read tokens */
+.kd-dialog__body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); }
+.kd-dialog__title { margin: 0; }
+.kd-dialog__content > :first-child { margin-top: 0; }
+.kd-dialog__content > :last-child { margin-bottom: 0; }
+.kd-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-2); }
+
+/* Toast: bg-raised strip with a 4px stripe in its tone on the left; square like the controls. */
+.kd-toast { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); max-width: 480px; min-height: 56px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--bg-raised); color: var(--ink); border: 1px solid var(--border-strong); border-left: 4px solid var(--accent); }
+.kd-toast--success { border-left-color: var(--success); }
+.kd-toast--danger { border-left-color: var(--danger); }
+.kd-toast__msg { flex: 1; min-width: 0; padding: var(--space-2) 0; }
+.kd-toast__msg:last-child { padding-right: var(--space-2); }
+
+/* Avatar: photo or initials (accent ground) in a circle; the grafismo form draws it square and the KPixel mask makes the circle. */
+.kd-avatar { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; border-radius: var(--radius-full); background: var(--accent); color: var(--on-accent); font-family: var(--font-mono); font-weight: 700; line-height: 1; vertical-align: middle; user-select: none; }
+.kd-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kd-avatar--square { border-radius: var(--radius-none); }
+.kd-avatar-grafismo { display: inline-flex; flex: none; vertical-align: middle; } /* hugs the avatar, no line box */
+
+/* Card with grafismo (opt-in): the surface is KPixels under the content, dissolving at the edge (border box, radius-md).
+   fill: a palette colour with palette-white text (palette-background on secondary and white); mask: bg-raised and its hairline. */
+.kd-card--grafismo { position: relative; isolation: isolate; background: transparent; border-color: transparent; }
+.kd-card--grafismo.kd-card--interactive:hover { border-color: transparent; }
+.kd-card .kd-card__grafismo { position: absolute; inset: -1px; z-index: 0; border-radius: inherit; }
+.kd-card__surface { box-sizing: border-box; background: var(--bg-raised); border: 1px solid var(--border); }
+.kd-card--interactive:hover .kd-card__surface { border-color: var(--border-strong); }
+.kd-card--fill { color: var(--palette-white); }
+.kd-card--fill-secondary, .kd-card--fill-white { color: var(--palette-background); }
+.kd-card__content { position: relative; z-index: 1; }
+
+/* Radio: a pixel circle drawn in currentColor; the dot shows when checked. */
+.kd-choice--radio .kd-choice__box { width: 28px; height: 28px; border: 0; color: var(--border-strong); }
+.kd-choice--radio:hover .kd-choice__box { color: var(--ink); }
+.kd-choice--radio .kd-choice__input:checked + .kd-choice__box { background: transparent; color: var(--accent); }
+.kd-radio { display: block; fill: currentColor; shape-rendering: crispEdges; }
+.kd-radio__dot { visibility: hidden; }
+.kd-choice__input:checked + .kd-choice__box .kd-radio__dot { visibility: visible; }
+.kd-choice--radio.is-disabled .kd-choice__box, .kd-choice--radio.is-disabled .kd-choice__input:checked + .kd-choice__box { background: transparent; color: var(--border); }
+
+/* Badge: a square count (or an 8px dot) in danger on the corner of an icon. */
+.kd-badge { box-sizing: border-box; position: absolute; min-width: 16px; height: 16px; padding: 0 var(--space-1); background: var(--danger); color: var(--bg); font-weight: 700; line-height: 16px; letter-spacing: normal; text-align: center; pointer-events: none; }
+.kd-badge--dot { min-width: 0; width: 8px; height: 8px; padding: 0; }
+.kd-iconbtn .kd-badge { top: 6px; left: 28px; }
+.kd-iconbtn .kd-badge--dot { top: 10px; left: 30px; }
+.kd-bottomnav__icon { position: relative; display: block; line-height: 0; }
+.kd-bottomnav__icon .kd-badge { top: -6px; left: 16px; }
+.kd-bottomnav__icon .kd-badge--dot { top: -2px; left: 20px; }
+
+/* Sheet: the Dialog docked to the bottom (up to 640px wide), top corners radius-md, with a handle bar. */
+.kd-dialog--sheet { width: 100%; max-width: 640px; max-height: calc(100% - var(--space-12)); margin: auto auto 0; border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); animation: kd-sheet-in .2s ease-out; }
+.kd-dialog__handle { align-self: center; width: 32px; height: 4px; margin-top: calc(-1 * var(--space-2)); background: var(--border-strong); }
+@keyframes kd-sheet-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .kd-dialog--sheet { animation: none; } }
