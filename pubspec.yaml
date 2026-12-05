@@ -1,5 +1,5 @@
 name: puts_secreto
-description: "A new Flutter project."
+description: "PUTS Secreto: amigo secreto entre amigos."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -30,11 +30,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
-
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  material_ui: ^1.12.0
+  # KODev Design System. HTTPS so it resolves with the GitHub credential helper
+  # on the Mac and in CI, without an SSH key.
+  kodev_ui:
+    git:
+      url: https://github.com/KoalaDevelopments/KODevUI.git
+      ref: main
+  # Opens the wishlist purchase links in the browser.
+  url_launcher: ^6.3.0
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
   app_links: ^7.2.2
