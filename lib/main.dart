@@ -1,3 +1,6 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +10,7 @@ import 'core/links/join_link_listener.dart';
 import 'core/repository/http_secreto_repository.dart';
 import 'data/mock_secreto_repository.dart';
 import 'data/secreto_repository.dart';
+import 'firebase_options.dart';
 import 'ui/app.dart';
 
 /// Runs against the API at `API_BASE_URL` (default production).
@@ -18,8 +22,29 @@ import 'ui/app.dart';
 ///
 /// Invite links, the one that started the app and the ones opened while it
 /// runs, come in through [JoinLinkListener].
+///
+/// Firebase Analytics collects its automatic events once Firebase starts.
+/// Crashlytics reports uncaught Flutter and platform errors, in release only.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase is configured for Android, iOS and macOS only.
+  if (!kIsWeb &&
+      const [
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      ].contains(defaultTargetPlatform)) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    final crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(kReleaseMode);
+    FlutterError.onError = crashlytics.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      crashlytics.recordError(error, stack, fatal: true);
+      return true;
+    };
+  }
   KODevFontLicenses.register();
 
   const mock = bool.fromEnvironment('MOCK');
