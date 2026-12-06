@@ -3,33 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:puts_secreto/data/mock_secreto_repository.dart';
 import 'package:puts_secreto/ui/app.dart';
 
-/// Lets futures and the KPixel transitions finish.
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-/// Scrolls to [finder] and taps it.
-Future<void> tapOn(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pump();
-  await tester.tap(finder);
-}
-
-/// A phone screen, 390 by 844.
-void usePhone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1170, 2532);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-Future<MockSecretoRepository> joined({bool drawn = false}) async {
-  final repository = MockSecretoRepository();
-  await repository.joinEvent(code: 'NATAL6', name: 'Koala');
-  if (drawn) repository.simulateDraw();
-  return repository;
-}
+import 'helpers.dart';
 
 void main() {
   testWidgets('joins with a code and a name', (tester) async {
@@ -39,7 +13,7 @@ void main() {
     );
     await settle(tester);
 
-    await tester.enterText(find.byKey(const Key('join.code')), 'errado');
+    await tester.enterText(find.byKey(const Key('join.code')), 'abc234');
     await tapOn(tester, find.text('Continuar'));
     await settle(tester);
     expect(
@@ -49,7 +23,7 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('join.code')),
-      'https://secreto.puts.koaladevelopments.com/j/natal6',
+      'https://secreto.puts.koaladevelopments.com/j/puts26',
     );
     await tapOn(tester, find.text('Continuar'));
     await settle(tester);
@@ -72,7 +46,7 @@ void main() {
   testWidgets('opens on the join step for an invite link code', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(
-      PutsSecretoApp(repository: MockSecretoRepository(), inviteCode: 'NATAL6'),
+      PutsSecretoApp(repository: MockSecretoRepository(), inviteCode: 'PUTS26'),
     );
     await settle(tester);
     expect(find.text('Natal da Firma'), findsOneWidget);

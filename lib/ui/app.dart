@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,12 +12,22 @@ import 'widgets/kit.dart';
 /// The app: the KODev theme, dark first, and the join flow or the event,
 /// depending on whether this device has joined one.
 class PutsSecretoApp extends StatefulWidget {
-  const PutsSecretoApp({super.key, required this.repository, this.inviteCode});
+  const PutsSecretoApp({
+    super.key,
+    required this.repository,
+    this.inviteCode,
+    this.inviteCodes,
+  });
 
   final SecretoRepository repository;
 
-  /// A code that came in an invite link, to skip typing it.
+  /// A code that came in the invite link that opened the app, to skip typing
+  /// it.
   final String? inviteCode;
+
+  /// Codes from invite links opened while the app runs, such as
+  /// `JoinLinkListener.codes`.
+  final Stream<String>? inviteCodes;
 
   @override
   State<PutsSecretoApp> createState() => _PutsSecretoAppState();
@@ -23,11 +35,44 @@ class PutsSecretoApp extends StatefulWidget {
 
 class _PutsSecretoAppState extends State<PutsSecretoApp> {
   late final _session = SessionController(widget.repository)..restore();
+  final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  /// The latest invite code for the join screen, before joining.
+  late String? _pendingCode = widget.inviteCode;
+  StreamSubscription<String>? _links;
+
+  @override
+  void initState() {
+    super.initState();
+    _links = widget.inviteCodes?.listen(_onInvite);
+  }
 
   @override
   void dispose() {
+    _links?.cancel();
     _session.dispose();
     super.dispose();
+  }
+
+  void _onInvite(String code) {
+    final event = _session.event;
+    if (!_session.restored || event == null) {
+      // the join screen at home picks it up
+      setState(() => _pendingCode = code);
+    } else if (event.code == code) {
+      _messenger.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Você já está nesse amigo secreto.')),
+        );
+    } else {
+      // another event: join it over the current one, which stays on this
+      // device
+      _navigator.currentState?.push(
+        KODevKPixelRoute(page: JoinScreen(initialCode: code)),
+      );
+    }
   }
 
   @override
@@ -36,6 +81,8 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
     child: MaterialApp(
       title: 'PUTS Secreto',
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigator,
+      scaffoldMessengerKey: _messenger,
       theme: KODevTheme.light,
       darkTheme: KODevTheme.dark,
       themeMode: ThemeMode.dark,
@@ -47,7 +94,10 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
           return KODevKPixelSwitcher(
             index: event == null ? 0 : 1,
             child: event == null
-                ? JoinScreen(initialCode: widget.inviteCode)
+                ? JoinScreen(
+                    key: ValueKey(_pendingCode),
+                    initialCode: _pendingCode,
+                  )
                 : EventShell(key: ValueKey(event.id), event: event),
           );
         },
