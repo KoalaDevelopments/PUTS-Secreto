@@ -1,0 +1,74 @@
+/* PUTS Secreto landing. Only DS tokens (tokens.css) and DS classes (bundle.css) plus layout here. */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; height: auto; display: block; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.lp-wrap { width: 100%; max-width: calc(var(--grid-web-max-width) + 2 * var(--grid-mobile-margin)); margin: 0 auto; padding: 0 var(--grid-mobile-margin); }
+@media (min-width: 600px) { .lp-wrap { padding: 0 var(--grid-tablet-margin); max-width: calc(var(--grid-web-max-width) + 2 * var(--grid-tablet-margin)); } }
+.lp-muted { color: var(--ink-muted); }
+.lp-eyebrow { color: var(--ink-accent); text-transform: uppercase; margin-bottom: var(--space-2); }
+.lp-skip { position: absolute; left: var(--space-4); top: -100px; z-index: 10; }
+.lp-skip:focus { top: var(--space-4); }
+
+/* Header */
+.lp-header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--border); }
+.lp-header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; }
+.lp-brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink); text-decoration: none; }
+.lp-nav { display: flex; gap: var(--space-6); }
+.lp-nav a { color: var(--ink-muted); text-decoration: none; text-transform: uppercase; }
+.lp-nav a:hover { color: var(--ink); }
+@media (max-width: 599px) { .lp-nav a:not([href="#baixar"]) { display: none; } }
+
+/* Hero */
+.lp-hero { min-height: 560px; }
+.lp-hero__inner { display: grid; gap: var(--space-12); align-items: center; padding-top: var(--space-16); padding-bottom: var(--space-12); }
+.lp-hero__copy { display: flex; flex-direction: column; gap: var(--space-6); max-width: 560px; }
+.lp-hero__lead { color: var(--palette-white); }
+.lp-hero__note { text-transform: uppercase; opacity: .85; }
+.lp-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.lp-btn-on-mesh { color: var(--palette-white); border-color: var(--palette-white); }
+.lp-btn-on-mesh:hover { background: rgba(14, 7, 33, .35); }
+.lp-hero__phone { justify-self: center; width: min(280px, 62vw); }
+@media (min-width: 900px) {
+  .lp-hero__inner { grid-template-columns: 1fr auto; padding-top: var(--space-16); padding-bottom: var(--space-16); }
+  .lp-hero__title .heading-large { font-size: 64px; line-height: 72px; }
+}
+.lp-band { display: block; width: 100%; overflow: hidden; margin-top: -1px; }
+
+/* Phone frame around app screenshots */
+.lp-phone { border: 2px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; background: var(--bg); }
+.lp-phone img { width: 100%; }
+
+/* Sections */
+.lp-section { padding: var(--space-16) 0; }
+.lp-section--raised { background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.lp-section .heading { margin-bottom: var(--space-8); }
+@media (max-width: 599px) { .lp-section .heading { font-size: 24px; line-height: 31px; } }
+.lp-intro { max-width: 640px; margin: calc(-1 * var(--space-4)) 0 var(--space-8); }
+
+.lp-steps { display: grid; gap: var(--space-12) var(--space-6); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: none; }
+.lp-step { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.lp-step .lp-phone { width: 100%; max-width: 240px; margin-bottom: var(--space-3); }
+@media (max-width: 599px) { .lp-step .lp-phone { max-width: 200px; } }
+
+.lp-features { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.lp-features .kd-card { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.lp-downloads { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.lp-download { display: flex; flex-direction: column; gap: var(--space-4); }
+.lp-download p { flex: 1; }
+.lp-download__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.lp-download .kd-btn[aria-disabled="true"] { cursor: default; }
+
+.lp-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6); }
+.lp-contact .kd-btn { white-space: normal; word-break: break-all; }
+
+/* Footer */
+.lp-footer { border-top: 1px solid var(--border); padding: var(--space-8) 0; }
+.lp-footer__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }

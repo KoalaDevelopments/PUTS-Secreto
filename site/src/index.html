@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PUTS Secreto · o amigo secreto da galera</title>
+  <meta name="description" content="Amigo secreto sem papelzinho: entre pelo convite só com o seu nome, monte sua wishlist e descubra quem você tirou com um toque.">
+  <meta name="theme-color" content="#0e0721">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PUTS Secreto">
+  <meta property="og:description" content="O amigo secreto da galera do PUTS. Convite, wishlist e sorteio num app só.">
+  <meta property="og:url" content="https://secreto.puts.koaladevelopments.com/">
+  <link rel="icon" type="image/png" href="{{asset:koalita.png}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="{{css}}">
+</head>
+<body>
+  <a class="lp-skip kd-btn kd-btn--primary kd-btn--sm caption" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="lp-header">
+    <div class="lp-wrap lp-header__inner">
+      <a class="lp-brand" href="/" aria-label="PUTS Secreto, início">
+        <img src="{{asset:koalita.png}}" width="33" height="32" alt="">
+        <span class="title">PUTS Secreto</span>
+      </a>
+      <nav class="lp-nav" aria-label="Seções">
+        <a class="caption" href="#como-funciona">Como funciona</a>
+        <a class="caption" href="#baixar">Baixar</a>
+        <a class="caption" href="#contato">Contato</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <kd-mesh as="section" class="lp-hero" aria-labelledby="hero-title">
+      <div class="lp-wrap lp-hero__inner">
+        <div class="lp-hero__copy">
+          <h1 id="hero-title" class="kd-highlight kd-highlight--night lp-hero__title">
+            <span class="kd-highlight__line heading-large">PUTS</span>
+            <span class="kd-highlight__line heading-large">Secreto</span>
+          </h1>
+          <p class="heading-small lp-hero__lead">O amigo secreto da galera, sem papelzinho.</p>
+          <p class="body">Entre pelo convite só com o seu nome, monte sua wishlist e, quando o sorteio sair, toque pra descobrir quem você tirou.</p>
+          <div class="lp-actions">
+            <a class="kd-btn kd-btn--primary kd-btn--md body" href="#baixar">Baixar o app</a>
+            <a class="kd-btn kd-btn--secondary kd-btn--md body lp-btn-on-mesh" href="/app/">Abrir versão web</a>
+          </div>
+          <p class="caption lp-hero__note">Alpha fechado · só pra galera do PUTS</p>
+        </div>
+        <figure class="lp-phone lp-hero__phone">
+          <img src="{{asset:sorteio-saiu.webp}}" width="480" height="1039" alt="Tela avisando que o sorteio saiu, com o cartão pra tocar e revelar">
+        </figure>
+      </div>
+    </kd-mesh>
+    <kd-grafismo-band tone="primary" height="72" pixel="12" seed="7"></kd-grafismo-band>
+
+    <section id="como-funciona" class="lp-section" aria-labelledby="como-title">
+      <div class="lp-wrap">
+        <p class="caption lp-eyebrow">Como funciona</p>
+        <h2 id="como-title" class="heading">Do convite ao presente em quatro passos</h2>
+        <ol class="lp-steps">
+          <li class="lp-step">
+            <figure class="lp-phone"><img src="{{asset:entrar.webp}}" width="480" height="1039" loading="lazy" alt="Tela de entrada com o campo do código ou link do convite"></figure>
+            <span class="kd-tag kd-tag--accent caption">01</span>
+            <h3 class="title">Recebe o convite</h3>
+            <p class="body lp-muted">Quem organiza te manda um link ou um código. Você entra só com o seu nome: sem cadastro, sem senha, sem e-mail.</p>
+          </li>
+          <li class="lp-step">
+            <figure class="lp-phone"><img src="{{asset:wishlist.webp}}" width="480" height="1039" loading="lazy" alt="Tela Minha wishlist com dois desejos"></figure>
+            <span class="kd-tag kd-tag--accent caption">02</span>
+            <h3 class="title">Monta a wishlist</h3>
+            <p class="body lp-muted">Coloca o que você quer ganhar e, se quiser, o link de onde comprar. Quem te tirar vê a lista depois do sorteio.</p>
+          </li>
+          <li class="lp-step">
+            <figure class="lp-phone"><img src="{{asset:evento.webp}}" width="480" height="1039" loading="lazy" alt="Tela do evento com data, valor sugerido e participantes"></figure>
+            <span class="kd-tag kd-tag--accent caption">03</span>
+            <h3 class="title">Espera o sorteio</h3>
+            <p class="body lp-muted">O app mostra a data da troca, o valor sugerido e quem já entrou. O sorteio roda no servidor, então ninguém vê o resultado de ninguém.</p>
+          </li>
+          <li class="lp-step">
+            <figure class="lp-phone"><img src="{{asset:revelar.webp}}" width="480" height="1039" loading="lazy" alt="Tela revelando quem você tirou"></figure>
+            <span class="kd-tag kd-tag--accent caption">04</span>
+            <h3 class="title">Toca pra revelar</h3>
+            <p class="body lp-muted">Confere se ninguém tá olhando, toca e descobre quem você tirou, já com a wishlist da pessoa pra escolher o presente.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="lp-section lp-section--raised" aria-labelledby="detalhes-title">
+      <div class="lp-wrap">
+        <p class="caption lp-eyebrow">Detalhes</p>
+        <h2 id="detalhes-title" class="heading">Feito pro rolê do grupo</h2>
+        <ul class="lp-features">
+          <li class="kd-card">
+            <h3 class="title">Só o seu nome</h3>
+            <p class="body lp-muted">Nada de conta. O app lembra de você neste aparelho.</p>
+          </li>
+          <li class="kd-card">
+            <h3 class="title">Sorteio justo</h3>
+            <p class="body lp-muted">Feito no servidor, uma vez só. Ninguém tira a si mesmo.</p>
+          </li>
+          <li class="kd-card">
+            <h3 class="title">Regras da galera</h3>
+            <p class="body lp-muted">Quem organiza define quem não pode tirar quem, o valor sugerido e a data.</p>
+          </li>
+          <li class="kd-card">
+            <h3 class="title">Wishlist com link</h3>
+            <p class="body lp-muted">Cada desejo pode ter o link da loja. Acabou o presente errado.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="baixar" class="lp-section" aria-labelledby="baixar-title">
+      <div class="lp-wrap">
+        <p class="caption lp-eyebrow">Baixar</p>
+        <h2 id="baixar-title" class="heading">Escolha onde jogar</h2>
+        <p class="body lp-muted lp-intro">O PUTS Secreto está em alpha fechado. Pra entrar num amigo secreto você precisa do convite de quem organiza.</p>
+        <ul class="lp-downloads">
+        {{downloads}}
+        </ul>
+      </div>
+    </section>
+
+    <section id="contato" class="lp-section" aria-labelledby="contato-title">
+      <div class="lp-wrap">
+        <div class="kd-card lp-contact">
+          <div>
+            <p class="caption lp-eyebrow">Contato</p>
+            <h2 id="contato-title" class="heading-small">Achou um bug ou tem uma ideia?</h2>
+            <p class="body lp-muted">Fala direto com o desenvolvedor.</p>
+          </div>
+          <a class="kd-btn kd-btn--primary kd-btn--md body" href="mailto:contact@koaladevelopments.com?subject=PUTS%20Secreto">contact@koaladevelopments.com</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-wrap lp-footer__inner">
+      <kd-logo version="white" height="24" title="KODev"></kd-logo>
+      <p class="caption lp-muted">Feito pela KODev pra galera do PUTS · © 2026 Koala Developments</p>
+    </div>
+  </footer>
+</body>
+</html>

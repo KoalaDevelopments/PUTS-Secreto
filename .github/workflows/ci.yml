@@ -83,3 +83,28 @@ jobs:
         run: npm run typecheck
       - if: steps.pkg.outputs.exists == 'true'
         run: npm test
+
+  site:
+    name: Landing (static)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - id: pkg
+        working-directory: .
+        run: echo "exists=$([ -f site/package-lock.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.pkg.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm ci
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm test
+      # dist/ is committed and deployed as-is: fail if it is stale.
+      - if: steps.pkg.outputs.exists == 'true'
+        run: npm run check
