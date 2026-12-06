@@ -17,7 +17,7 @@
     "BASE_URL": "https://secreto.puts.koaladevelopments.com",
     "ADMIN_ORIGINS": "http://localhost:5173",
     // Deep link verification. Fill before shipping the app (step 4).
-    "APPLE_APP_IDS": "",
+    "APPLE_APP_IDS": "86428T97H7.com.koaladevelopments.puts.secreto",
     "ANDROID_PACKAGE": "",
     "ANDROID_SHA256_FINGERPRINTS": ""
   }
