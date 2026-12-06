@@ -1,11 +1,10 @@
-import 'package:app_links/app_links.dart';
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/config/api_config.dart';
 import 'core/links/join_code.dart';
+import 'core/links/join_link_listener.dart';
 import 'core/repository/http_secreto_repository.dart';
-import 'data/invite_code.dart';
 import 'data/mock_secreto_repository.dart';
 import 'data/secreto_repository.dart';
 import 'ui/app.dart';
@@ -16,6 +15,9 @@ import 'ui/app.dart';
 /// - `--dart-define=MOCK=true` runs on the in-memory repository instead;
 ///   `--dart-define=MOCK_DRAWN=true` starts it with the draw done.
 /// - `--dart-define=INVITE=<code or link>` opens as if from an invite link.
+///
+/// Invite links, the one that started the app and the ones opened while it
+/// runs, come in through [JoinLinkListener].
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   KODevFontLicenses.register();
@@ -35,22 +37,8 @@ Future<void> main() async {
   runApp(
     PutsSecretoApp(
       repository: repository,
-      inviteCode: invite.isNotEmpty
-          ? parseInviteCode(invite)
-          : await _launchJoinCode(config),
+      inviteCode: invite.isEmpty ? null : JoinCode.fromUserInput(invite),
+      inviteCodes: JoinLinkListener(config: config).codes,
     ),
   );
-}
-
-/// The code from the Universal Link / App Link that cold-started the app,
-/// if any.
-Future<String?> _launchJoinCode(ApiConfig config) async {
-  try {
-    final uri = await AppLinks().getInitialLink();
-    if (uri == null) return null;
-    return JoinCode.fromUri(uri, extraHosts: {config.baseUrl.host});
-  } on Object {
-    // No platform implementation (tests, unsupported desktop): no link.
-    return null;
-  }
 }

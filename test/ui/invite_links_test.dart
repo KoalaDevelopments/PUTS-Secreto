@@ -11,7 +11,10 @@ void main() {
   late StreamController<String> links;
 
   setUp(() => links = StreamController<String>());
-  tearDown(() => links.close());
+  // not awaited: close() waits for a listener, which some tests never add
+  tearDown(() {
+    links.close();
+  });
 
   testWidgets('a link before joining fills in the code', (tester) async {
     usePhone(tester);
@@ -63,5 +66,18 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     expect(find.text('Amigo secreto'), findsOneWidget);
+  });
+
+  testWidgets('a platform without link support is ignored', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      PutsSecretoApp(
+        repository: MockSecretoRepository(),
+        inviteCodes: Stream.error(UnimplementedError()),
+      ),
+    );
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('join.code')), findsOneWidget);
   });
 }
