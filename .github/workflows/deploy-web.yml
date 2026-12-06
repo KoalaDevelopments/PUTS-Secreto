@@ -1,0 +1,71 @@
+# Deploys the Cloudflare Worker: API, landing page (/) and Flutter web app (/app/).
+# Runs after CI passes on main (so a red main never ships) and on demand from the Actions tab.
+# D1 migrations run before the deploy; the ADMIN_KEY Worker secret is left as it is.
+name: Deploy web
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Worker (API + landing + web)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://secreto.puts.koaladevelopments.com
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check secrets
+        id: ready
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Deploy skipped: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not set in the production environment."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      # On workflow_run, deploy exactly the commit CI tested.
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - if: steps.ready.outputs.ok == 'true'
+        uses: ./.github/actions/flutter-setup
+        with:
+          flutter-version: 3.50.2
+          packages-token: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - if: steps.ready.outputs.ok == 'true'
+        working-directory: api
+        run: npm ci
+      - if: steps.ready.outputs.ok == 'true'
+        name: Apply D1 migrations
+        working-directory: api
+        run: npx wrangler d1 migrations apply puts-secreto --remote
+      # build:assets (landing + flutter build web) then wrangler deploy.
+      - if: steps.ready.outputs.ok == 'true'
+        name: Deploy
+        working-directory: api
+        run: npm run deploy
