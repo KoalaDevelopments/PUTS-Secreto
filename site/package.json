@@ -1,0 +1,15 @@
+{
+  "name": "puts-secreto-site",
+  "private": true,
+  "type": "module",
+  "description": "Landing page do PUTS Secreto. Gera dist/ (commitado), servido na raiz do Worker.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs && git diff --exit-code -- dist && test -z \"$(git status --porcelain -- dist)\"",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
