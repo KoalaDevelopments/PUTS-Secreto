@@ -98,7 +98,7 @@ export function renderDownloads(links) {
   const cards = [
     { key: "android", title: "Android", tag: "Teste interno", body: "Pelo Google Play, no teste interno. Entre com a conta Google que você passou pra quem organiza.", cta: "Abrir no Google Play" },
     { key: "ios", title: "iPhone", tag: "TestFlight", body: "Pelo TestFlight da Apple. Instale o TestFlight e abra o convite.", cta: "Abrir no TestFlight" },
-    { key: "windows", title: "Windows", tag: "Download direto", body: "Baixe o .zip, extraia e abra o PUTS Secreto.exe. O Windows pode avisar que o app não é assinado: clique em Mais informações e Executar assim mesmo.", cta: "Baixar para Windows" },
+    { key: "windows", title: "Windows", tag: "Download direto", body: "Download direto, sem loja. O app ainda não é assinado, então o Windows pode avisar: clique em Mais informações e depois em Executar assim mesmo.", cta: "Baixar para Windows" },
     { key: "web", title: "Web", tag: "No navegador", body: "Sem instalar nada. Funciona no celular e no computador.", cta: "Abrir versão web" },
   ];
   return cards
