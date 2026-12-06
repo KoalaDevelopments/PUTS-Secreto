@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "mkdir -p public && wrangler dev",
+    "build:assets": "bash scripts/build-assets.sh",
+    "deploy": "npm run build:assets && wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply puts-secreto --local",
     "db:migrate:remote": "wrangler d1 migrations apply puts-secreto --remote",
     "typecheck": "tsc --noEmit",
+    "pretest": "mkdir -p public",
     "test": "vitest run",
     "types": "wrangler types --strict-vars=false"
   },
