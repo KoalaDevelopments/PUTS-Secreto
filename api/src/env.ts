@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** Static assets (landing + web app). Absent when running without assets. */
+  ASSETS?: Fetcher;
   ADMIN_KEY: string;
   BASE_URL: string;
   ADMIN_ORIGINS: string;

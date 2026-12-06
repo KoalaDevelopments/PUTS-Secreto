@@ -1,4 +1,5 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
+import app from "../src/index";
 import { describe, expect, it } from "vitest";
 
 const parseJson = (t: string) => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
@@ -312,5 +313,49 @@ describe("deep links", () => {
     expect(r.text).toContain("ABC234");
     const xss = await call("GET", `/j/${encodeURIComponent("<script>")}`);
     expect(xss.text).not.toContain("<SCRIPT>");
+  });
+});
+
+describe("web app", () => {
+  const withAssets = (assets: (req: Request) => Response) => {
+    const seen: string[] = [];
+    const ASSETS = {
+      fetch: async (input: RequestInfo | URL) => {
+        const req = new Request(input);
+        seen.push(new URL(req.url).pathname);
+        return assets(req);
+      },
+    };
+    return { env: { ...env, ASSETS }, seen };
+  };
+
+  it("serves the web app for invite links, keeping the URL", async () => {
+    const { env: e, seen } = withAssets(
+      () => new Response("<!doctype html><title>PUTS Secreto</title>", { headers: { "Content-Type": "text/html" } }),
+    );
+    const res = await app.request("https://secreto.example.test/j/ABC234", {}, e);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("<title>PUTS Secreto</title>");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+    expect(seen).toEqual(["/app/"]);
+  });
+
+  it("falls back to the static invite page when the web app is missing", async () => {
+    const { env: e } = withAssets(() => new Response("nope", { status: 404 }));
+    const res = await app.request("https://secreto.example.test/j/abc234", {}, e);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("ABC234");
+  });
+
+  it("redirects / to the web app when there is no landing page", async () => {
+    const res = await exports.default.fetch("https://secreto.example.test/", { redirect: "manual" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/app/");
+  });
+
+  it("keeps JSON 404 for unknown paths", async () => {
+    const r = await call("GET", "/nope");
+    expect(r.status).toBe(404);
+    expect(r.json.error.code).toBe("not_found");
   });
 });

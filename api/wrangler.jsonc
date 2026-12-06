@@ -4,6 +4,18 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // Static assets built by `npm run build:assets` (scripts/build-assets.sh):
+  // landing page at /, Flutter web app at /app/. The API paths always run the
+  // Worker first; /j/CODE runs it too, to serve the web app for invite links
+  // opened without the app installed (with the app, Universal/App Links take
+  // /j/* before the browser does). Anything else that isn't an asset falls
+  // through to the Worker (JSON 404).
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/health", "/admin/*", "/public/*", "/me/*", "/.well-known/*", "/j/*"]
+  },
   "routes": [{ "pattern": "secreto.puts.koaladevelopments.com", "custom_domain": true }],
   "d1_databases": [
     {

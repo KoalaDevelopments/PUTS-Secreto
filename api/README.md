@@ -39,6 +39,21 @@ npm run deploy
 
 Then in the Cloudflare dashboard: Workers & Pages → `puts-secreto-api` → Settings → Domains & Routes → Add → Custom Domain → `secreto.puts.koaladevelopments.com`. The Custom Domain gets its own certificate, so the two-level subdomain works without Advanced Certificate Manager.
 
+## Web app and landing page
+
+The Worker also serves static assets from `api/public/` (gitignored), built by `npm run build:assets` (`scripts/build-assets.sh`):
+
+| Path | Served by |
+|---|---|
+| `/` | landing page, copied from `site/dist/` (if missing, the Worker redirects to `/app/`) |
+| `/app/` | Flutter web app, `flutter build web --base-href /app/` from the repo root |
+| `/j/CODE` | the Worker: serves `/app/` in place, so the web app opens with the invite code. With the app installed, Universal/App Links open it instead |
+| `/health`, `/admin/*`, `/public/*`, `/me/*`, `/.well-known/*` | the Worker (`run_worker_first`), never assets |
+
+The web app calls the API on its own origin (no CORS). `npm run deploy` builds the assets first, so it needs Flutter and the KODevUI access that `flutter pub get` needs. For a local check with the real routing: `npm run build:assets && npm run dev`, then open `http://localhost:8787/app/`.
+
+On the web the participant token lives in the browser's localStorage (flutter_secure_storage web, AES-GCM with the key in the same storage): fine for the alpha, but anyone with access to that browser profile can read it.
+
 ## Deep links
 
 Fill these `vars` in `wrangler.jsonc` and redeploy:
