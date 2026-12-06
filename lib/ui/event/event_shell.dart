@@ -6,6 +6,7 @@ import '../draw/draw_screen.dart';
 import '../secreto_scope.dart';
 import '../widgets/kit.dart';
 import '../widgets/secreto_icons.dart';
+import '../widgets/update_button.dart';
 import '../wishlist/wishlist_screen.dart';
 import 'event_screen.dart';
 
@@ -66,6 +67,7 @@ class _EventShellState extends State<EventShell> {
         leading: const Center(child: KODevKoalita(size: 34, decorative: true)),
         title: Text(_tabs[_tab].title, overflow: TextOverflow.ellipsis),
         actions: [
+          const UpdateButton(),
           if (wide)
             for (var index = 0; index < _tabs.length; index++)
               SizedBox(width: 104, child: tab(index)),

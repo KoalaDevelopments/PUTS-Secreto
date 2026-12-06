@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/updates/app_updater.dart';
 import '../data/secreto_repository.dart';
 import 'event/event_shell.dart';
 import 'join/join_screen.dart';
 import 'secreto_scope.dart';
 import 'widgets/kit.dart';
+import 'widgets/update_button.dart';
 
 /// The app: the KODev theme, dark first, and the join flow or the event,
 /// depending on whether this device has joined one.
@@ -17,6 +19,7 @@ class PutsSecretoApp extends StatefulWidget {
     required this.repository,
     this.inviteCode,
     this.inviteCodes,
+    this.updater,
   });
 
   final SecretoRepository repository;
@@ -28,6 +31,9 @@ class PutsSecretoApp extends StatefulWidget {
   /// Codes from invite links opened while the app runs, such as
   /// `JoinLinkListener.codes`.
   final Stream<String>? inviteCodes;
+
+  /// Updates outside the stores, shown as the update button. Null shows none.
+  final AppUpdater? updater;
 
   @override
   State<PutsSecretoApp> createState() => _PutsSecretoAppState();
@@ -80,32 +86,36 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
   }
 
   @override
-  Widget build(BuildContext context) => SecretoScope(
-    session: _session,
-    child: MaterialApp(
-      title: 'PUTS Secreto',
-      debugShowCheckedModeBanner: false,
-      navigatorKey: _navigator,
-      scaffoldMessengerKey: _messenger,
-      theme: KODevTheme.light,
-      darkTheme: KODevTheme.dark,
-      themeMode: ThemeMode.dark,
-      home: ListenableBuilder(
-        listenable: _session,
-        builder: (context, _) {
-          if (!_session.restored) return const Scaffold(body: LoadingView());
-          final event = _session.event;
-          return KODevKPixelSwitcher(
-            index: event == null ? 0 : 1,
-            child: event == null
-                ? JoinScreen(
-                    key: ValueKey(_pendingCode),
-                    initialCode: _pendingCode,
-                  )
-                : EventShell(key: ValueKey(event.id), event: event),
-          );
-        },
+  Widget build(BuildContext context) {
+    final app = SecretoScope(
+      session: _session,
+      child: MaterialApp(
+        title: 'PUTS Secreto',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: _navigator,
+        scaffoldMessengerKey: _messenger,
+        theme: KODevTheme.light,
+        darkTheme: KODevTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: ListenableBuilder(
+          listenable: _session,
+          builder: (context, _) {
+            if (!_session.restored) return const Scaffold(body: LoadingView());
+            final event = _session.event;
+            return KODevKPixelSwitcher(
+              index: event == null ? 0 : 1,
+              child: event == null
+                  ? JoinScreen(
+                      key: ValueKey(_pendingCode),
+                      initialCode: _pendingCode,
+                    )
+                  : EventShell(key: ValueKey(event.id), event: event),
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+    final updater = widget.updater;
+    return updater == null ? app : AppUpdateScope(updater: updater, child: app);
+  }
 }

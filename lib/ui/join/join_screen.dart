@@ -7,6 +7,7 @@ import '../../data/secreto_repository.dart';
 import '../secreto_scope.dart';
 import '../widgets/format.dart';
 import '../widgets/kit.dart';
+import '../widgets/update_button.dart';
 
 /// Joining an event in two steps: the invite code (or link), then a name.
 ///
@@ -106,15 +107,24 @@ class _JoinScreenState extends State<JoinScreen> {
     final event = _event;
     final pushed = ModalRoute.of(context)?.canPop ?? false;
     return Scaffold(
-      appBar: pushed ? AppBar(title: const Text('Novo convite')) : null,
+      appBar: pushed
+          ? AppBar(
+              title: const Text('Novo convite'),
+              actions: const [UpdateButton()],
+            )
+          : null,
       body: SafeArea(
         child: KODevPage(
           name: 'join',
           children: [
             const SizedBox(height: KODevSpace.space6),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: KODevKoalita(size: 64, decorative: true),
+            // pushed, the app bar has the place for the update button
+            Row(
+              children: [
+                const KODevKoalita(size: 64, decorative: true),
+                const Spacer(),
+                if (!pushed) const UpdateButton(),
+              ],
             ),
             const SizedBox(height: KODevSpace.space8),
             KODevHighlight(
