@@ -1,0 +1,62 @@
+# Windows desktop build. Runs on a Windows runner (Flutter cannot cross-compile for Windows).
+# - Pull requests touching the app: checks that the Windows build still compiles.
+# - Tags vX.Y.Z and manual runs: release build uploaded as a workflow artifact.
+# Packaging and publishing (installer, update feed, GitHub Release) come in a later step,
+# agreed with the Windows auto-update work.
+name: Windows
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  pull_request:
+    paths:
+      - "lib/**"
+      - "windows/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      # kodev_ui is a private git dependency (same secret as ci.yml).
+      - name: Authenticate private git dependencies
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/KoalaDevelopments/".insteadOf "https://github.com/KoalaDevelopments/"
+          fi
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Tag v1.2.3 builds version 1.2.3; other runs keep the pubspec version.
+      - name: Build
+        shell: bash
+        run: |
+          args=(--release)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            args+=(--build-name "${GITHUB_REF_NAME#v}" --build-number "$GITHUB_RUN_NUMBER")
+          fi
+          flutter build windows "${args[@]}"
+      - name: Upload build
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: puts-secreto-windows-x64
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 30
