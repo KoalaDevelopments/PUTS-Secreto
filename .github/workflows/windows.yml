@@ -1,8 +1,14 @@
 # Windows desktop build. Runs on a Windows runner (Flutter cannot cross-compile for Windows).
-# - Pull requests touching the app: checks that the Windows build still compiles.
-# - Tags vX.Y.Z and manual runs: release build uploaded as a workflow artifact.
-# Packaging and publishing (installer, update feed, GitHub Release) come in a later step,
-# agreed with the Windows auto-update work.
+# - Pull requests touching the app: checks that the Windows build compiles and packages.
+# - Manual runs: the installer and update packages uploaded as a workflow artifact.
+# - Tags vX.Y.Z: the same, published as a GitHub Release. Its assets are the update feed the
+#   installed app reads (lib/core/updates/velopack.dart reads releases/latest/download/), and
+#   PutsSecreto-win-Setup.exe is the download link on the landing page.
+#
+# Packaging is Velopack (vpk): a per-user installer (no admin) and full packages the app
+# applies with Update.exe. packId PutsSecreto is also the install folder
+# (%LocalAppData%\PutsSecreto) and the taskbar id in windows/runner/main.cpp; don't rename it.
+# Keep VPK_VERSION in step with the Update.exe protocol velopack.dart follows.
 name: Windows
 
 on:
@@ -26,6 +32,10 @@ jobs:
     name: Build (Windows x64)
     runs-on: windows-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # the GitHub Release on tags
+    env:
+      VPK_VERSION: 1.2.161
     steps:
       - uses: actions/checkout@v4
       # kodev_ui is a private git dependency (same secret as ci.yml).
@@ -52,11 +62,41 @@ jobs:
             args+=(--build-name "${GITHUB_REF_NAME#v}" --build-number "$GITHUB_RUN_NUMBER")
           fi
           flutter build windows "${args[@]}"
-      - name: Upload build
+      - name: Package (Velopack)
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)"
+          fi
+          dotnet tool install vpk --version "$VPK_VERSION" --tool-path .vpk
+          ./.vpk/vpk pack \
+            --packId PutsSecreto \
+            --packVersion "$version" \
+            --packTitle "PUTS Secreto" \
+            --packAuthors "KODev" \
+            --packDir build/windows/x64/runner/Release \
+            --mainExe puts_secreto.exe \
+            --icon windows/runner/resources/app_icon.ico \
+            --outputDir releases
+          ls -l releases
+      - name: Upload packages
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: puts-secreto-windows-x64
-          path: build/windows/x64/runner/Release/
+          path: releases/
           if-no-files-found: error
           retention-days: 30
+      # Becomes the latest release, so installed apps see it on their next check.
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" releases/* \
+            --title "PUTS Secreto $GITHUB_REF_NAME" \
+            --generate-notes \
+            --latest
