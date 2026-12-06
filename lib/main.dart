@@ -8,6 +8,7 @@ import 'core/config/api_config.dart';
 import 'core/links/join_code.dart';
 import 'core/links/join_link_listener.dart';
 import 'core/repository/http_secreto_repository.dart';
+import 'core/updates/app_updater.dart';
 import 'data/mock_secreto_repository.dart';
 import 'data/secreto_repository.dart';
 import 'firebase_options.dart';
@@ -25,6 +26,9 @@ import 'ui/app.dart';
 ///
 /// Firebase Analytics collects its automatic events once Firebase starts.
 /// Crashlytics reports uncaught Flutter and platform errors, in release only.
+///
+/// [AppUpdater] updates the app outside the stores in release builds: Velopack
+/// on Windows, Shorebird code push on Android, iOS and macOS.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Firebase is configured for Android, iOS and macOS only.
@@ -61,6 +65,7 @@ Future<void> main() async {
 
   runApp(
     PutsSecretoApp(
+      updater: AppUpdater.forPlatform()..start(),
       repository: repository,
       inviteCode: invite.isEmpty ? null : JoinCode.fromUserInput(invite),
       inviteCodes: JoinLinkListener(config: config).codes,
