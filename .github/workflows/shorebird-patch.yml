@@ -1,0 +1,98 @@
+# Shorebird code push: ships a Dart-only change to store builds already installed.
+# Run it from the Actions tab (Shorebird patch > Run workflow) on main, after the fix is merged.
+# The production environment only accepts main and v* tags, so other branches can't patch.
+# Only builds released by release.yml with Shorebird can be patched. Shorebird refuses (or
+# warns about) native or asset changes: those need a new store release (tag vX.Y.Z).
+name: Shorebird patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to patch
+        type: choice
+        options: [android, ios, macos]
+      release-version:
+        description: Release to patch, as version+build (e.g. 1.0.1+105), or latest
+        default: latest
+        required: true
+
+concurrency:
+  group: shorebird-patch-${{ inputs.platform }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APPLE_TEAM_ID: 86428T97H7
+
+jobs:
+  patch:
+    name: Patch ${{ inputs.platform }} ${{ inputs.release-version }}
+    runs-on: ${{ inputs.platform == 'android' && 'ubuntu-latest' || 'macos-26' }}
+    environment: production
+    timeout-minutes: 60
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+      PLATFORM: ${{ inputs.platform }}
+      RELEASE_VERSION: ${{ inputs.release-version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check setup
+        run: |
+          [ -f shorebird.yaml ] || { echo "::error::shorebird.yaml missing: run shorebird init first (docs/updates.md)."; exit 1; }
+          [ -n "$SHOREBIRD_TOKEN" ] || { echo "::error::SHOREBIRD_TOKEN is not set in the production environment."; exit 1; }
+      - uses: ./.github/actions/flutter-setup
+        with:
+          flutter-version: 3.50.2
+          packages-token: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+          shorebird: "true"
+      - if: inputs.platform == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: inputs.platform == 'android'
+        name: Upload key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+      - if: inputs.platform != 'android'
+        uses: ./.github/actions/apple-signing
+        with:
+          platform: ${{ inputs.platform }}
+          certificates: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          certificate-password: ${{ secrets.APPLE_CERT_PASSWORD }}
+          profile: ${{ inputs.platform == 'ios' && secrets.IOS_PROFILE_BASE64 || secrets.MACOS_PROFILE_BASE64 }}
+          profile-name: ${{ inputs.platform == 'ios' && 'PUTS Secreto iOS App Store' || 'PUTS Secreto macOS App Store' }}
+          team-id: ${{ env.APPLE_TEAM_ID }}
+          asc-key-id: ${{ secrets.ASC_KEY_ID }}
+          asc-key-p8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      - name: Patch
+        run: |
+          set -euo pipefail
+          args=(--release-version="$RELEASE_VERSION")
+          if [ "$PLATFORM" = ios ]; then
+            args+=(--export-options-plist ios/ExportOptions.plist)
+          fi
+          shorebird patch "$PLATFORM" "${args[@]}"
+      - name: Remove signing material
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/upload.jks" android/key.properties
+          if [ "$PLATFORM" != android ]; then
+            [ -n "${APPLE_SIGNING_KEYCHAIN:-}" ] && security delete-keychain "$APPLE_SIGNING_KEYCHAIN" || true
+            rm -rf "$HOME/private_keys"
+          fi
