@@ -4,12 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  "routes": [{ "pattern": "secreto.puts.koaladevelopments.com", "custom_domain": true }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "puts-secreto",
-      // Replace with the id printed by `wrangler d1 create puts-secreto` before the first deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "40232ff2-50d4-4cad-b0dc-559884ce7239",
       "migrations_dir": "migrations"
     }
   ],
