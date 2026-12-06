@@ -1,7 +1,7 @@
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/invite_code.dart';
+import '../../core/links/join_code.dart';
 import '../../data/models.dart';
 import '../../data/secreto_repository.dart';
 import '../secreto_scope.dart';
@@ -9,6 +9,9 @@ import '../widgets/format.dart';
 import '../widgets/kit.dart';
 
 /// Joining an event in two steps: the invite code (or link), then a name.
+///
+/// Pushed over the event shell, for an invite to another event, it shows a
+/// close button and pops once joined.
 class JoinScreen extends StatefulWidget {
   const JoinScreen({super.key, this.initialCode});
 
@@ -61,9 +64,11 @@ class _JoinScreenState extends State<JoinScreen> {
   }
 
   Future<void> _findEvent() async {
-    final code = parseInviteCode(_code.text);
+    final code = JoinCode.fromUserInput(_code.text);
     if (code == null) {
-      setState(() => _error = 'Cole o link do convite ou digite o código.');
+      setState(
+        () => _error = 'Cole o link do convite ou digite o código de 6 letras.',
+      );
       return;
     }
     final repository = SecretoScope.repositoryOf(context);
@@ -84,7 +89,9 @@ class _JoinScreenState extends State<JoinScreen> {
       return;
     }
     final session = SecretoScope.of(context);
+    final navigator = Navigator.of(context);
     await _run(() => session.join(code: event.code, name: name));
+    if (session.event?.id == event.id && navigator.canPop()) navigator.pop();
   }
 
   void _back() => setState(() {
@@ -97,7 +104,9 @@ class _JoinScreenState extends State<JoinScreen> {
     final colors = KODevColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final event = _event;
+    final pushed = ModalRoute.of(context)?.canPop ?? false;
     return Scaffold(
+      appBar: pushed ? AppBar(title: const Text('Novo convite')) : null,
       body: SafeArea(
         child: KODevPage(
           name: 'join',

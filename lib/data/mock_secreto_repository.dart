@@ -8,7 +8,7 @@ class MockSecretoRepository implements SecretoRepository {
   /// A repository whose event, with code [code], has or hasn't been [drawn].
   /// [latency] delays every call, to show loading states.
   MockSecretoRepository({
-    this.code = 'NATAL6',
+    this.code = 'PUTS26',
     bool drawn = false,
     this.latency = Duration.zero,
   }) {
