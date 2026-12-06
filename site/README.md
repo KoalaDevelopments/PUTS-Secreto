@@ -7,7 +7,7 @@ Static landing page of PUTS Secreto, served at the root of
 |---|---|
 | `/` and `/assets/landing/*` | this landing (`site/dist/`) |
 | `/app/` | Flutter web build |
-| `/j/CODE` | Worker: 302 to `/app/?join=CODE` (installed apps catch it first via Universal/App Links) |
+| `/j/CODE` | Worker serves the web app there (installed apps catch it first via Universal/App Links) |
 | `/health`, `/admin/*`, `/public/*`, `/me/*`, `/.well-known/*` | Worker (API) |
 
 ## How it works
