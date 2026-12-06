@@ -35,6 +35,11 @@ jobs:
       - run: dart format --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      # Web build, served by the API Worker under /app/ (api/scripts/build-assets.sh).
+      - run: flutter build web --release --base-href /app/
+      - run: bash api/scripts/build-assets.sh
+        env:
+          SKIP_FLUTTER_BUILD: "1"
 
   api:
     name: API (Workers)
