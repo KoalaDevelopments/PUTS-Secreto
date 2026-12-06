@@ -1,0 +1,341 @@
+# Store releases: Android (Play internal testing), iOS (TestFlight), macOS (TestFlight for Mac).
+# Windows ships from windows.yml on the same tag; the web app and the API from deploy-web.yml.
+#
+# - Tag vX.Y.Z: builds version X.Y.Z on every platform and uploads it.
+# - Manual run (Actions > Release > Run workflow): builds the pubspec version and keeps the signed
+#   builds as artifacts. Tick "upload" to send them to the stores too. Use it to test signing.
+#
+# Build number = run number + BUILD_NUMBER_OFFSET, the same on every platform of one run, and above
+# the builds uploaded by hand before CD existed.
+# With shorebird.yaml in the repo and SHOREBIRD_TOKEN set, uploads go through `shorebird release`, so
+# the store builds can receive patches (shorebird-patch.yml). Otherwise plain `flutter build`.
+# A platform whose secrets are missing is skipped (see docs/deploy.md for the list).
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to the stores (unticked = build and sign only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.2
+  BUILD_NUMBER_OFFSET: 100
+  APPLE_TEAM_ID: 86428T97H7
+  APP_ID: com.koaladevelopments.puts.secreto
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      upload: ${{ steps.version.outputs.upload }}
+      shorebird: ${{ steps.ready.outputs.shorebird }}
+      android: ${{ steps.ready.outputs.android }}
+      ios: ${{ steps.ready.outputs.ios }}
+      macos: ${{ steps.ready.outputs.macos }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        env:
+          UPLOAD_INPUT: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          pubspec="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            upload=true
+            if [ "$version" != "$pubspec" ]; then
+              echo "::warning::Tag $GITHUB_REF_NAME differs from pubspec version $pubspec; building $version."
+            fi
+          else
+            version="$pubspec"
+            upload="${UPLOAD_INPUT:-false}"
+          fi
+          build_number=$((GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+          echo "Version **$version** build **$build_number** (upload: $upload)" >> "$GITHUB_STEP_SUMMARY"
+      - id: ready
+        env:
+          UPLOAD: ${{ steps.version.outputs.upload }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          APPLE_INSTALLER_CERT_P12_BASE64: ${{ secrets.APPLE_INSTALLER_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          MACOS_PROFILE_BASE64: ${{ secrets.MACOS_PROFILE_BASE64 }}
+        run: |
+          set -uo pipefail
+          # all VAR... -> true when every named env var is non-empty; lists the missing ones.
+          all() {
+            local missing=()
+            for name in "$@"; do [ -n "${!name:-}" ] || missing+=("$name"); done
+            if [ ${#missing[@]} -eq 0 ]; then echo true; else echo "false (missing: ${missing[*]})"; fi
+          }
+          android_build="$(all ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_STORE_PASSWORD)"
+          apple="ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 APPLE_DIST_CERT_P12_BASE64 APPLE_CERT_PASSWORD"
+          if [ "$UPLOAD" = true ]; then
+            android="$(all ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_STORE_PASSWORD PLAY_SERVICE_ACCOUNT_JSON)"
+          else
+            android="$android_build"
+          fi
+          ios="$(all $apple IOS_PROFILE_BASE64)"
+          macos="$(all $apple APPLE_INSTALLER_CERT_P12_BASE64 MACOS_PROFILE_BASE64)"
+          shorebird=false
+          if [ "$UPLOAD" = true ] && [ -f shorebird.yaml ]; then
+            if [ -n "$SHOREBIRD_TOKEN" ]; then
+              shorebird=true
+            else
+              echo "::warning::shorebird.yaml exists but SHOREBIRD_TOKEN is not set: these builds won't be patchable."
+            fi
+          fi
+          {
+            echo "| Platform | Runs |"
+            echo "| --- | --- |"
+            echo "| Android | $android |"
+            echo "| iOS | $ios |"
+            echo "| macOS | $macos |"
+            echo "| Shorebird | $shorebird |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for p in android ios macos; do
+            [ "${!p}" = true ] || echo "::notice::$p skipped: ${!p}"
+            echo "$p=$([ "${!p}" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          done
+          echo "shorebird=$shorebird" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android (Play internal testing)
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+      SHOREBIRD: ${{ needs.plan.outputs.shorebird }}
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter-setup
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          packages-token: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+          shorebird: ${{ env.SHOREBIRD }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Upload key outside the checkout; android/key.properties is git-ignored.
+      - name: Upload key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+      - name: Build app bundle
+        run: |
+          set -euo pipefail
+          if [ "$SHOREBIRD" = true ]; then
+            shorebird release android --flutter-version="$FLUTTER_VERSION" \
+              -- --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          else
+            flutter build appbundle --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          fi
+          ls -l build/app/outputs/bundle/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puts-secreto-android-${{ env.VERSION }}+${{ env.BUILD_NUMBER }}
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload to Play (internal testing)
+        if: needs.plan.outputs.upload == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.APP_ID }}
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          releaseName: ${{ env.VERSION }} (${{ env.BUILD_NUMBER }})
+          track: internal
+          # "draft" while the app has never been rolled out on any track.
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+      - name: Remove upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" android/key.properties
+
+  ios:
+    name: iOS (TestFlight)
+    needs: plan
+    if: needs.plan.outputs.ios == 'true'
+    runs-on: macos-26
+    environment: production
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+      SHOREBIRD: ${{ needs.plan.outputs.shorebird }}
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter-setup
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          packages-token: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+          shorebird: ${{ env.SHOREBIRD }}
+      - uses: ./.github/actions/apple-signing
+        with:
+          platform: ios
+          certificates: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          certificate-password: ${{ secrets.APPLE_CERT_PASSWORD }}
+          profile: ${{ secrets.IOS_PROFILE_BASE64 }}
+          profile-name: PUTS Secreto iOS App Store
+          team-id: ${{ env.APPLE_TEAM_ID }}
+          asc-key-id: ${{ secrets.ASC_KEY_ID }}
+          asc-key-p8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      - name: Build IPA
+        run: |
+          set -euo pipefail
+          if [ "$SHOREBIRD" = true ]; then
+            shorebird release ios --flutter-version="$FLUTTER_VERSION" \
+              --export-options-plist ios/ExportOptions.plist \
+              -- --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          else
+            flutter build ipa --release --export-options-plist ios/ExportOptions.plist \
+              --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          fi
+          ls -l build/ios/ipa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puts-secreto-ios-${{ env.VERSION }}+${{ env.BUILD_NUMBER }}
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload to TestFlight
+        if: needs.plan.outputs.upload == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          ipa="$(ls build/ios/ipa/*.ipa | head -n 1)"
+          xcrun altool --upload-app --type ios --file "$ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - name: Remove signing material
+        if: always()
+        run: |
+          [ -n "${APPLE_SIGNING_KEYCHAIN:-}" ] && security delete-keychain "$APPLE_SIGNING_KEYCHAIN" || true
+          rm -rf "$HOME/private_keys"
+
+  macos:
+    name: macOS (TestFlight)
+    needs: plan
+    if: needs.plan.outputs.macos == 'true'
+    runs-on: macos-26
+    environment: production
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+      SHOREBIRD: ${{ needs.plan.outputs.shorebird }}
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/flutter-setup
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          packages-token: ${{ secrets.KODEV_PACKAGES_TOKEN }}
+          shorebird: ${{ env.SHOREBIRD }}
+      - uses: ./.github/actions/apple-signing
+        with:
+          platform: macos
+          # Apple Distribution signs the app, Mac Installer Distribution signs the .pkg.
+          certificates: |
+            ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+            ${{ secrets.APPLE_INSTALLER_CERT_P12_BASE64 }}
+          certificate-password: ${{ secrets.APPLE_CERT_PASSWORD }}
+          profile: ${{ secrets.MACOS_PROFILE_BASE64 }}
+          profile-name: PUTS Secreto macOS App Store
+          team-id: ${{ env.APPLE_TEAM_ID }}
+          asc-key-id: ${{ secrets.ASC_KEY_ID }}
+          asc-key-p8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      - name: Build app
+        run: |
+          set -euo pipefail
+          if [ "$SHOREBIRD" = true ]; then
+            shorebird release macos --flutter-version="$FLUTTER_VERSION" \
+              -- --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          else
+            flutter build macos --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          fi
+      - name: Package (.pkg)
+        run: |
+          set -euo pipefail
+          app="build/macos/Build/Products/Release/puts_secreto.app"
+          codesign --verify --strict --verbose=2 "$app"
+          codesign -d --entitlements - "$app"
+          installer="$(security find-identity -v "$APPLE_SIGNING_KEYCHAIN" \
+            | grep -oE '"(3rd Party Mac Developer Installer|Mac Installer Distribution)[^"]*"' \
+            | head -n 1 | tr -d '"' || true)"
+          if [ -z "$installer" ]; then
+            echo "::error::No Mac Installer Distribution identity in the keychain."
+            exit 1
+          fi
+          mkdir -p build/macos/pkg
+          productbuild --component "$app" /Applications \
+            --sign "$installer" --keychain "$APPLE_SIGNING_KEYCHAIN" \
+            "build/macos/pkg/puts_secreto-$VERSION-$BUILD_NUMBER.pkg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puts-secreto-macos-${{ env.VERSION }}+${{ env.BUILD_NUMBER }}
+          path: build/macos/pkg/*.pkg
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload to TestFlight
+        if: needs.plan.outputs.upload == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          pkg="$(ls build/macos/pkg/*.pkg | head -n 1)"
+          xcrun altool --upload-app --type macos --file "$pkg" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - name: Remove signing material
+        if: always()
+        run: |
+          [ -n "${APPLE_SIGNING_KEYCHAIN:-}" ] && security delete-keychain "$APPLE_SIGNING_KEYCHAIN" || true
+          rm -rf "$HOME/private_keys"
