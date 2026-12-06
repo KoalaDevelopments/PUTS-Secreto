@@ -45,7 +45,11 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
   @override
   void initState() {
     super.initState();
-    _links = widget.inviteCodes?.listen(_onInvite);
+    _links = widget.inviteCodes?.listen(
+      _onInvite,
+      // no link support on this platform (tests, some desktops): no links
+      onError: (Object _) {},
+    );
   }
 
   @override
