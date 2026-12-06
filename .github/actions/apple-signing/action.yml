@@ -1,0 +1,115 @@
+# Installs the Apple signing material for one release job on a macOS runner:
+# certificates (.p12) in a temporary keychain, App Store provisioning profiles,
+# the App Store Connect API key (for altool uploads) and the xcconfig that
+# switches the Runner target to manual signing for this build only.
+# Local builds on the Mac are untouched: the xcconfig is git-ignored and only
+# included when it exists (#include? in the Runner xcconfigs).
+name: Apple signing
+description: Keychain, profiles, ASC API key and CI signing xcconfig
+inputs:
+  platform:
+    description: ios or macos
+    required: true
+  certificates:
+    description: Base64 .p12 files, one per line (all share the same password)
+    required: true
+  certificate-password:
+    description: Password of the .p12 files
+    required: true
+  profile:
+    description: Base64 provisioning profile
+    required: true
+  profile-name:
+    description: Name of the provisioning profile (as in the developer portal)
+    required: true
+  team-id:
+    description: Apple Team ID
+    required: true
+  asc-key-id:
+    description: App Store Connect API key id
+    required: true
+  asc-key-p8:
+    description: Base64 App Store Connect API private key (.p8)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Keychain and certificates
+      shell: bash
+      env:
+        CERTIFICATES: ${{ inputs.certificates }}
+        CERT_PASSWORD: ${{ inputs.certificate-password }}
+      run: |
+        set -euo pipefail
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        keychain_password="$(uuidgen)"
+        security create-keychain -p "$keychain_password" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$keychain_password" "$keychain"
+        i=0
+        while IFS= read -r cert; do
+          [ -z "$cert" ] && continue
+          i=$((i + 1))
+          printf '%s' "$cert" | base64 --decode > "$RUNNER_TEMP/cert-$i.p12"
+          security import "$RUNNER_TEMP/cert-$i.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/cert-$i.p12"
+        done <<< "$CERTIFICATES"
+        security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        echo "APPLE_SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+        security find-identity -v "$keychain"
+
+    - name: Provisioning profile
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        set -euo pipefail
+        ext=mobileprovision
+        [ "$PLATFORM" = macos ] && ext=provisionprofile
+        tmp="$RUNNER_TEMP/profile.$ext"
+        printf '%s' "$PROFILE" | base64 --decode > "$tmp"
+        uuid="$(security cms -D -i "$tmp" | plutil -extract UUID raw -)"
+        # Xcode 16+ reads the first folder; older tools the second.
+        for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+          mkdir -p "$dir"
+          cp "$tmp" "$dir/$uuid.$ext"
+        done
+        rm "$tmp"
+        echo "Installed profile $uuid"
+
+    - name: App Store Connect API key
+      shell: bash
+      env:
+        KEY_ID: ${{ inputs.asc-key-id }}
+        KEY_P8: ${{ inputs.asc-key-p8 }}
+      run: |
+        set -euo pipefail
+        # altool looks for AuthKey_<id>.p8 in ~/private_keys.
+        mkdir -p "$HOME/private_keys"
+        printf '%s' "$KEY_P8" | base64 --decode > "$HOME/private_keys/AuthKey_$KEY_ID.p8"
+
+    - name: CI signing xcconfig
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        PROFILE_NAME: ${{ inputs.profile-name }}
+        TEAM_ID: ${{ inputs.team-id }}
+      run: |
+        set -euo pipefail
+        if [ "$PLATFORM" = ios ]; then
+          file=ios/Flutter/CISigning.xcconfig
+        else
+          file=macos/Runner/Configs/CISigning.xcconfig
+        fi
+        cat > "$file" <<XCCONFIG
+        CODE_SIGN_STYLE = Manual
+        DEVELOPMENT_TEAM = $TEAM_ID
+        CODE_SIGN_IDENTITY = Apple Distribution
+        CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+        CODE_SIGN_IDENTITY[sdk=macosx*] = Apple Distribution
+        PROVISIONING_PROFILE_SPECIFIER = $PROFILE_NAME
+        XCCONFIG
+        sed -i '' 's/^ *//' "$file"
+        cat "$file"

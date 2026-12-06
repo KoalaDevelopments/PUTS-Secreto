@@ -1,0 +1,37 @@
+# Flutter (and optionally Shorebird) for the release workflows, with access to the private
+# kodev_ui git dependency. Same setup as ci.yml.
+name: Flutter setup
+description: Private git deps, Flutter and optionally the Shorebird CLI
+inputs:
+  flutter-version:
+    description: Flutter version
+    required: true
+  packages-token:
+    description: KODEV_PACKAGES_TOKEN (read access to KoalaDevelopments/KODevUI)
+    required: true
+  shorebird:
+    description: "true to install the Shorebird CLI"
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Authenticate private git dependencies
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.packages-token }}
+      run: |
+        if [ -n "$TOKEN" ]; then
+          git config --global url."https://x-access-token:${TOKEN}@github.com/KoalaDevelopments/".insteadOf "https://github.com/KoalaDevelopments/"
+        fi
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+    - if: inputs.shorebird == 'true'
+      uses: shorebirdtech/setup-shorebird@v1
+      with:
+        cache: true
+    - shell: bash
+      run: flutter pub get
