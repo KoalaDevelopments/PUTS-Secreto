@@ -68,7 +68,15 @@ abstract interface class TokenStore {
 /// Everything is kept under a single key as a JSON map keyed by event id.
 class SecureTokenStore implements TokenStore {
   SecureTokenStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage =
+          storage ??
+          // The data protection keychain needs a signing team and a
+          // keychain-access-groups entitlement; ad-hoc signed macOS builds
+          // fail with errSecMissingEntitlement (-34018). The legacy keychain
+          // works without either.
+          const FlutterSecureStorage(
+            mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+          );
 
   static const _key = 'puts_secreto.memberships.v1';
 
