@@ -299,12 +299,12 @@ describe("deep links", () => {
     expect(r.json.applinks.details[0]).toEqual({ appIDs: ["TEAM123.com.example.app"], components: [{ "/": "/j/*" }] });
   });
 
-  it("serves assetlinks.json", async () => {
+  it("serves assetlinks.json with every signing fingerprint", async () => {
     const r = await call("GET", "/.well-known/assetlinks.json");
     expect(r.json[0].target).toEqual({
       namespace: "android_app",
       package_name: "com.example.app",
-      sha256_cert_fingerprints: ["AA:BB"],
+      sha256_cert_fingerprints: ["AA:BB", "CC:DD", "EE:FF"],
     });
   });
 
