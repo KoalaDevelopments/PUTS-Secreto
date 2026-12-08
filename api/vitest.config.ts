@@ -15,7 +15,7 @@ export default defineConfig({
             BASE_URL: "https://secreto.example.test",
             APPLE_APP_IDS: "TEAM123.com.example.app",
             ANDROID_PACKAGE: "com.example.app",
-            ANDROID_SHA256_FINGERPRINTS: "AA:BB",
+            ANDROID_SHA256_FINGERPRINTS: "AA:BB, CC:DD,EE:FF",
           },
         },
       };
