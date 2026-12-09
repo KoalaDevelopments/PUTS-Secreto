@@ -22,7 +22,8 @@ import 'ui/app.dart';
 /// - `--dart-define=INVITE=<code or link>` opens as if from an invite link.
 ///
 /// Invite links, the one that started the app and the ones opened while it
-/// runs, come in through [JoinLinkListener].
+/// runs, come in through [JoinLinkListener]. So do access recovery links
+/// (`/j/CODE#t=TOKEN`), made by the admin panel's "Gerar novo acesso".
 ///
 /// Firebase Analytics collects its automatic events once Firebase starts.
 /// Crashlytics reports uncaught Flutter and platform errors, in release only.
@@ -68,7 +69,7 @@ Future<void> main() async {
       updater: AppUpdater.forPlatform()..start(),
       repository: repository,
       inviteCode: invite.isEmpty ? null : JoinCode.fromUserInput(invite),
-      inviteCodes: JoinLinkListener(config: config).codes,
+      inviteLinks: JoinLinkListener(config: config).links,
     ),
   );
 }

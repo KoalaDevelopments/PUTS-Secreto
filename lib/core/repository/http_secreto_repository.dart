@@ -47,6 +47,13 @@ class HttpSecretoRepository implements data.SecretoRepository {
         return mapEvent((await session.join(code, name: name)).event);
       });
 
+  @override
+  Future<SecretEvent> recoverAccess({required String token, String? code}) =>
+      _guard(
+        () async =>
+            mapEvent((await session.recover(token, expectedCode: code)).event),
+      );
+
   /// Fresh data from `GET /me` per stored token, oldest join first. Events
   /// whose token was revoked are dropped (the session forgets them); any
   /// other error fails the whole call so the UI can show "sem conexão".

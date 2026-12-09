@@ -52,6 +52,43 @@ class SecretoSession {
     return res;
   }
 
+  /// Restores this device's membership from a token the admin reissued
+  /// (recovery link or pasted token). The token is checked with `GET /me`
+  /// before anything is stored; a membership already on this device for the
+  /// same event is replaced. When the link carried an [expectedCode], the
+  /// token must belong to that event.
+  Future<MeResponseDto> recover(String token, {String? expectedCode}) async {
+    final MeResponseDto res;
+    try {
+      res = await api.getMe(token);
+    } on SecretoException catch (e) {
+      if (e.code == SecretoErrorCode.unauthorized) {
+        throw SecretoException(
+          SecretoErrorCode.unauthorized,
+          'Esse acesso não vale mais. Peça um novo para quem organiza.',
+          statusCode: e.statusCode,
+        );
+      }
+      rethrow;
+    }
+    if (expectedCode != null &&
+        res.event.code.toUpperCase() != expectedCode.toUpperCase()) {
+      throw _invalid('Esse acesso é de outro amigo secreto.');
+    }
+    await store.write(
+      StoredMembership(
+        eventId: res.event.id,
+        eventCode: res.event.code,
+        eventName: res.event.name,
+        participantId: res.participant.id,
+        participantName: res.participant.name,
+        token: token,
+        joinedAt: res.participant.joinedAt,
+      ),
+    );
+    return res;
+  }
+
   Future<List<StoredMembership>> memberships() => store.readAll();
 
   Future<StoredMembership?> membershipForCode(String codeOrLink) async {
