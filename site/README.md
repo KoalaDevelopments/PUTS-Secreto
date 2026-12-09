@@ -3,12 +3,12 @@
 Static landing page of PUTS Secreto, served at the root of
 `https://secreto.puts.koaladevelopments.com/` by the same Worker as the API.
 
-| Path | Served by |
-|---|---|
-| `/` and `/assets/landing/*` | this landing (`site/dist/`) |
-| `/app/` | Flutter web build |
-| `/j/CODE` | Worker serves the web app there (installed apps catch it first via Universal/App Links) |
-| `/health`, `/admin/*`, `/public/*`, `/me/*`, `/.well-known/*` | Worker (API) |
+| Path                                                          | Served by                                                                               |
+|---------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| `/` and `/assets/landing/*`                                   | this landing (`site/dist/`)                                                             |
+| `/app/`                                                       | Flutter web build                                                                       |
+| `/j/CODE`                                                     | Worker serves the web app there (installed apps catch it first via Universal/App Links) |
+| `/health`, `/admin/*`, `/public/*`, `/me/*`, `/.well-known/*` | Worker (API)                                                                            |
 
 ## How it works
 
