@@ -1,6 +1,6 @@
 {
   "android": "https://play.google.com/apps/internaltest/4700330438954872289",
   "ios": null,
-  "windows": null,
+  "windows": "https://github.com/KoalaDevelopments/PUTS-Secreto/releases/latest/download/PutsSecreto-win-Setup.exe",
   "web": "/app/"
 }
