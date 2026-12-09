@@ -151,6 +151,7 @@ describe("event detail", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: "Novo acesso" }))[0]!);
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Gerar novo acesso para Ana?" })).getByRole("button", { name: "Gerar acesso" }));
     expect(await screen.findByText("tok_123")).toBeTruthy();
+    expect(screen.getByText("https://secreto.puts.koaladevelopments.com/j/K7XP4M#t=tok_123")).toBeTruthy();
     expect(reissueToken).toHaveBeenCalledWith("e1", "p0");
   });
 });

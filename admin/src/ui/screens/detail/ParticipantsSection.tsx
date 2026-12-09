@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { copyToClipboard, useReissueToken, useRemoveParticipant, type AdminEventDetailResponse, type AdminParticipant } from "@core";
+import { copyToClipboard, recoveryLinkFor, useReissueToken, useRemoveParticipant, type AdminEventDetailResponse, type AdminParticipant } from "@core";
 import { Avatar, Button, Dialog } from "../../kodev";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ErrorNotice } from "../../components/ErrorNotice";
@@ -96,23 +96,40 @@ export function ParticipantsSection({ detail }: { detail: AdminEventDetailRespon
         title={`Novo acesso de ${token?.name ?? ""}`}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setToken(null)}>
+            <Button variant="ghost" onClick={() => setToken(null)}>
               Fechar
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                if (!token) return;
+                const ok = await copyToClipboard(token.token);
+                toast(ok ? "Código de acesso copiado." : "Não deu para copiar. Selecione e copie manualmente.", ok ? "success" : "danger");
+              }}
+            >
+              Copiar só o código
             </Button>
             <Button
               onClick={async () => {
                 if (!token) return;
-                const ok = await copyToClipboard(token.token);
-                toast(ok ? "Acesso copiado." : "Não deu para copiar. Selecione e copie manualmente.", ok ? "success" : "danger");
+                const ok = await copyToClipboard(recoveryLinkFor(event, token.token));
+                toast(ok ? "Link de acesso copiado." : "Não deu para copiar. Selecione e copie manualmente.", ok ? "success" : "danger");
               }}
             >
-              Copiar
+              Copiar link
             </Button>
           </>
         }
       >
-        <p>Envie para a pessoa. Ele aparece só agora: depois de fechar, não dá para ver de novo.</p>
-        <pre className="ui-token body">{token?.token}</pre>
+        <p>
+          Envie o link para a pessoa. Ela abre no aparelho novo e volta para o amigo secreto com a lista de desejos e o
+          sorteio. Se o link não abrir o app, ela pode tocar em "Recuperar acesso" na tela de entrada e colar o link ou o
+          código.
+        </p>
+        <p>Ele aparece só agora: depois de fechar, não dá para ver de novo. Quem tiver esse link entra como essa pessoa.</p>
+        <pre className="ui-token body" aria-label="Link de acesso">{token ? recoveryLinkFor(event, token.token) : ""}</pre>
+        <p className="caption ui-muted">Código de acesso</p>
+        <pre className="ui-token body" aria-label="Código de acesso">{token?.token}</pre>
       </Dialog>
     </Section>
   );

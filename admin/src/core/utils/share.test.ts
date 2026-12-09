@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { formatEventDate, shareLinkFor, shareMessageFor } from "./share";
+import { formatEventDate, recoveryLinkFor, shareLinkFor, shareMessageFor } from "./share";
 
 describe("share", () => {
   it("prefers the server joinUrl and falls back to BASE/j/CODE", () => {
     expect(shareLinkFor({ code: "ABC234", joinUrl: "https://x.test/j/ABC234" })).toBe("https://x.test/j/ABC234");
     expect(shareLinkFor({ code: "ABC234", joinUrl: "" })).toMatch(/^https?:\/\/.+\/j\/ABC234$/);
+  });
+
+  it("puts the recovery token in the link fragment, not the query", () => {
+    const link = recoveryLinkFor({ code: "ABC234", joinUrl: "https://x.test/j/ABC234" }, "a-b_c");
+    expect(link).toBe("https://x.test/j/ABC234#t=a-b_c");
+    const url = new URL(link);
+    expect(url.search).toBe("");
+    expect(url.pathname).toBe("/j/ABC234");
+    expect(recoveryLinkFor({ code: "ABC234", joinUrl: "" }, "tok")).toMatch(/\/j\/ABC234#t=tok$/);
   });
 
   it("formats calendar dates without timezone shift", () => {

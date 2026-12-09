@@ -39,7 +39,7 @@ export {
 
 // Utils
 export { formatCents, parseBRLToCents, centsToInput } from "./utils/money";
-export { shareLinkFor, shareMessageFor, formatEventDate, copyToClipboard } from "./utils/share";
+export { shareLinkFor, shareMessageFor, recoveryLinkFor, formatEventDate, copyToClipboard } from "./utils/share";
 export { groupExclusions, checkDrawReadiness, MIN_PARTICIPANTS, type ExclusionPair, type DrawIssue, type DrawReadiness } from "./utils/draw";
 
 // Low-level (mocks/tests)
