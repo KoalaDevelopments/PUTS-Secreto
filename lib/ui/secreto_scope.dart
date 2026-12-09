@@ -34,6 +34,11 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> recover({required String token, String? code}) async {
+    _event = await repository.recoverAccess(token: token, code: code);
+    notifyListeners();
+  }
+
   Future<void> leave() async {
     final event = _event;
     if (event != null) await repository.leaveEvent(event.id);

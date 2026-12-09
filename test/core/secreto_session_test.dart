@@ -149,6 +149,83 @@ void main() {
     });
   });
 
+  group('recover', () {
+    void meAs(String id, String name, {String code = 'ABC234'}) =>
+        handler = (_) => json(200, {
+          'participant': participantJson(id, name),
+          'event': {...eventJson(), 'code': code},
+          'participants': [participantJson(id, name)],
+        });
+
+    test('checks the token with GET /me and stores it', () async {
+      meAs('p1', 'Ana');
+      final res = await session.recover('tok-new', expectedCode: 'abc234');
+
+      final req = requests.single;
+      expect(req.method, 'GET');
+      expect(req.url.path, '/me');
+      expect(req.headers['Authorization'], 'Bearer tok-new');
+      expect(res.participant.id, 'p1');
+
+      final stored = await store.read('ev1');
+      expect(stored!.token, 'tok-new');
+      expect(stored.participantId, 'p1');
+      expect(stored.participantName, 'Ana');
+      expect(stored.eventCode, 'ABC234');
+      expect(stored.joinedAt, DateTime.utc(2026, 12, 2, 10));
+    });
+
+    test('replaces a revoked token already on this device', () async {
+      await joinAna();
+      meAs('p1', 'Ana');
+      await session.recover('tok-new');
+      expect((await store.readAll()).single.token, 'tok-new');
+    });
+
+    test('a revoked token stores nothing and says so', () async {
+      handler = (_) => apiError(401, 'unauthorized', 'Token inválido.');
+      await expectLater(
+        session.recover('tok-old'),
+        throwsA(
+          isA<SecretoException>()
+              .having((e) => e.code, 'code', SecretoErrorCode.unauthorized)
+              .having((e) => e.message, 'message', contains('novo')),
+        ),
+      );
+      expect(await store.readAll(), isEmpty);
+    });
+
+    test('a token from another event than the link stores nothing', () async {
+      meAs('p1', 'Ana', code: 'XYZ789');
+      await expectLater(
+        session.recover('tok', expectedCode: 'ABC234'),
+        throwsA(
+          isA<SecretoException>().having(
+            (e) => e.code,
+            'code',
+            SecretoErrorCode.validationError,
+          ),
+        ),
+      );
+      expect(await store.readAll(), isEmpty);
+    });
+
+    test('network errors pass through and store nothing', () async {
+      handler = (_) => throw http.ClientException('offline');
+      await expectLater(
+        session.recover('tok'),
+        throwsA(
+          isA<SecretoException>().having(
+            (e) => e.code,
+            'code',
+            SecretoErrorCode.network,
+          ),
+        ),
+      );
+      expect(await store.readAll(), isEmpty);
+    });
+  });
+
   group('participant routes', () {
     test('send the event token as Bearer', () async {
       await joinAna();

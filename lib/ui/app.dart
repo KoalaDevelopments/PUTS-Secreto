@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/links/invite_link.dart';
 import '../core/updates/app_updater.dart';
 import '../data/secreto_repository.dart';
 import 'event/event_shell.dart';
@@ -18,7 +19,7 @@ class PutsSecretoApp extends StatefulWidget {
     super.key,
     required this.repository,
     this.inviteCode,
-    this.inviteCodes,
+    this.inviteLinks,
     this.updater,
   });
 
@@ -28,9 +29,9 @@ class PutsSecretoApp extends StatefulWidget {
   /// it.
   final String? inviteCode;
 
-  /// Codes from invite links opened while the app runs, such as
-  /// `JoinLinkListener.codes`.
-  final Stream<String>? inviteCodes;
+  /// Invite and access recovery links, the one that opened the app and the
+  /// ones opened while it runs, such as `JoinLinkListener.links`.
+  final Stream<InviteLink>? inviteLinks;
 
   /// Updates outside the stores, shown as the update button. Null shows none.
   final AppUpdater? updater;
@@ -46,12 +47,20 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
 
   /// The latest invite code for the join screen, before joining.
   late String? _pendingCode = widget.inviteCode;
-  StreamSubscription<String>? _links;
+
+  /// The latest recovery link for the join screen, before joining.
+  InviteLink? _pendingAccess;
+  StreamSubscription<InviteLink>? _links;
 
   @override
   void initState() {
     super.initState();
-    _links = widget.inviteCodes?.listen(
+    // a recovery link is used once: leaving the event later must not run it
+    // again
+    _session.addListener(() {
+      if (_session.event != null) _pendingAccess = null;
+    });
+    _links = widget.inviteLinks?.listen(
       _onInvite,
       // no link support on this platform (tests, some desktops): no links
       onError: (Object _) {},
@@ -65,8 +74,21 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
     super.dispose();
   }
 
-  void _onInvite(String code) {
+  void _onInvite(InviteLink link) {
     final event = _session.event;
+    if (link.isRecovery) {
+      if (!_session.restored || event == null) {
+        setState(() => _pendingAccess = link);
+      } else {
+        // over the current event, which stays on this device; the join
+        // screen pops once the access is back
+        _navigator.currentState?.push(
+          KODevKPixelRoute(page: JoinScreen(initialAccess: link)),
+        );
+      }
+      return;
+    }
+    final code = link.code;
     if (!_session.restored || event == null) {
       // the join screen at home picks it up
       setState(() => _pendingCode = code);
@@ -106,8 +128,9 @@ class _PutsSecretoAppState extends State<PutsSecretoApp> {
               index: event == null ? 0 : 1,
               child: event == null
                   ? JoinScreen(
-                      key: ValueKey(_pendingCode),
+                      key: ValueKey((_pendingCode, _pendingAccess)),
                       initialCode: _pendingCode,
+                      initialAccess: _pendingAccess,
                     )
                   : EventShell(key: ValueKey(event.id), event: event),
             );

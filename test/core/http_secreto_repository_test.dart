@@ -127,6 +127,34 @@ void main() {
     expect((await store.read('e1'))!.token, 'new');
   });
 
+  test('recoverAccess stores the token and maps the event', () async {
+    handler = (_) => ok(200, {
+      'participant': person('p1', 'Ana'),
+      'event': event('e1', 'ABC234', status: 'drawn'),
+      'participants': [person('p1', 'Ana')],
+    });
+    final ev = await repo.recoverAccess(token: 'new', code: 'ABC234');
+    expect(ev.id, 'e1');
+    expect(ev.status, EventStatus.drawn);
+    expect((await store.read('e1'))!.token, 'new');
+    expect((await repo.joinedEvents()).single.id, 'e1');
+  });
+
+  test('recoverAccess with a revoked token is unauthorized', () async {
+    handler = (_) => err(401, 'unauthorized');
+    await expectLater(
+      repo.recoverAccess(token: 'old'),
+      throwsA(
+        isA<SecretoException>().having(
+          (e) => e.code,
+          'code',
+          SecretoErrorCode.unauthorized,
+        ),
+      ),
+    );
+    expect(await store.readAll(), isEmpty);
+  });
+
   test('joinedEvents: oldest first, drops revoked, refreshes data', () async {
     await join('e1', 'AAAAAA', 't1', DateTime.utc(2026, 12, 1));
     await join('e2', 'BBBBBB', 't2', DateTime.utc(2026, 12, 2));

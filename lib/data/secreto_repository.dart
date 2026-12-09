@@ -37,6 +37,12 @@ abstract interface class SecretoRepository {
   /// `POST /public/events/:code/join`: joins as [name] and keeps the token.
   Future<SecretEvent> joinEvent({required String code, required String name});
 
+  /// Restores this device's place in an event from a [token] the admin panel
+  /// reissued ("Gerar novo acesso"): checked with `GET /me`, then kept like a
+  /// join. With [code] (from the recovery link), the token must be for that
+  /// event.
+  Future<SecretEvent> recoverAccess({required String token, String? code});
+
   /// The events this device holds a token for, most recently joined last.
   Future<List<SecretEvent>> joinedEvents();
 

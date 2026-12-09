@@ -1,6 +1,7 @@
 import 'package:kodev_ui/kodev_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/links/invite_link.dart';
 import '../../core/links/join_code.dart';
 import '../../data/models.dart';
 import '../../data/secreto_repository.dart';
@@ -10,14 +11,21 @@ import '../widgets/kit.dart';
 import '../widgets/update_button.dart';
 
 /// Joining an event in two steps: the invite code (or link), then a name.
+/// "Recuperar acesso" is the other way in: the participant pastes the link
+/// or token that the admin panel made with "Gerar novo acesso", and gets
+/// their place back (wishlist and draw included).
 ///
-/// Pushed over the event shell, for an invite to another event, it shows a
-/// close button and pops once joined.
+/// Pushed over the event shell, for an invite to another event or a recovery
+/// link, it shows a close button and pops once joined.
 class JoinScreen extends StatefulWidget {
-  const JoinScreen({super.key, this.initialCode});
+  const JoinScreen({super.key, this.initialCode, this.initialAccess});
 
   /// A code from an invite link: the screen looks it up right away.
   final String? initialCode;
+
+  /// A recovery link (with a token) that opened the app: the screen recovers
+  /// the access right away.
+  final InviteLink? initialAccess;
 
   @override
   State<JoinScreen> createState() => _JoinScreenState();
@@ -26,15 +34,24 @@ class JoinScreen extends StatefulWidget {
 class _JoinScreenState extends State<JoinScreen> {
   late final _code = TextEditingController(text: widget.initialCode);
   final _name = TextEditingController();
+  late final _access = TextEditingController(text: widget.initialAccess?.token);
 
   SecretEvent? _event;
+
+  /// Showing the "Recuperar acesso" step instead of the code.
+  late var _recovering = widget.initialAccess != null;
   String? _error;
   var _busy = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialCode != null) {
+    final access = widget.initialAccess;
+    if (access != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _recover(token: access.token!, code: access.code),
+      );
+    } else if (widget.initialCode != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _findEvent());
     }
   }
@@ -43,6 +60,7 @@ class _JoinScreenState extends State<JoinScreen> {
   void dispose() {
     _code.dispose();
     _name.dispose();
+    _access.dispose();
     super.dispose();
   }
 
@@ -97,8 +115,43 @@ class _JoinScreenState extends State<JoinScreen> {
 
   void _back() => setState(() {
     _event = null;
+    _recovering = false;
     _error = null;
   });
+
+  void _startRecovery() => setState(() {
+    _recovering = true;
+    _error = null;
+  });
+
+  /// What was pasted: the recovery link or the bare token.
+  Future<void> _recoverFromInput() async {
+    final input = AccessToken.fromUserInput(_access.text);
+    if (input == null) {
+      setState(
+        () => _error =
+            'Cole o link ou o código de acesso que quem organiza te mandou.',
+      );
+      return;
+    }
+    await _recover(token: input.token, code: input.code);
+  }
+
+  Future<void> _recover({required String token, String? code}) async {
+    final session = SecretoScope.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var done = false;
+    await _run(() async {
+      await session.recover(token: token, code: code);
+      done = true;
+    });
+    if (!done) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Acesso recuperado.')));
+    if (navigator.canPop()) navigator.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +162,7 @@ class _JoinScreenState extends State<JoinScreen> {
     return Scaffold(
       appBar: pushed
           ? AppBar(
-              title: const Text('Novo convite'),
+              title: Text(_recovering ? 'Recuperar acesso' : 'Novo convite'),
               actions: const [UpdateButton()],
             )
           : null,
@@ -136,13 +189,17 @@ class _JoinScreenState extends State<JoinScreen> {
             ),
             const SizedBox(height: KODevSpace.space4),
             Text(
-              event == null
+              _recovering
+                  ? 'Trocou de aparelho ou reinstalou o app? Peça um novo acesso para quem organiza e cole aqui o link ou o código.'
+                  : event == null
                   ? 'Entre no amigo secreto com o código ou o link que te mandaram.'
                   : 'Como a galera te chama? É esse nome que quem te tirar vai ver.',
               style: KODevType.body.copyWith(color: colors.inkMuted),
             ),
             const SizedBox(height: KODevSpace.space8),
-            if (event == null)
+            if (_recovering)
+              ..._accessStep(context)
+            else if (event == null)
               ..._codeStep(context)
             else
               ..._nameStep(context, event),
@@ -172,6 +229,39 @@ class _JoinScreenState extends State<JoinScreen> {
     FilledButton(
       onPressed: _busy ? null : _findEvent,
       child: Text(_busy ? 'Procurando...' : 'Continuar'),
+    ),
+    const SizedBox(height: KODevSpace.space2),
+    TextButton(
+      key: const Key('join.recover'),
+      onPressed: _busy ? null : _startRecovery,
+      child: const Text('Já participo: recuperar acesso'),
+    ),
+  ];
+
+  List<Widget> _accessStep(BuildContext context) => [
+    TextField(
+      key: const Key('join.access'),
+      controller: _access,
+      enabled: !_busy,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.go,
+      onSubmitted: (_) => _recoverFromInput(),
+      decoration: secretoInputDecoration(
+        context,
+        label: 'Link ou código de acesso',
+        error: _error,
+      ),
+    ),
+    const SizedBox(height: KODevSpace.space6),
+    FilledButton(
+      onPressed: _busy ? null : _recoverFromInput,
+      child: Text(_busy ? 'Recuperando...' : 'Recuperar acesso'),
+    ),
+    const SizedBox(height: KODevSpace.space2),
+    TextButton(
+      onPressed: _busy ? null : _back,
+      child: const Text('Entrar com o código do convite'),
     ),
   ];
 

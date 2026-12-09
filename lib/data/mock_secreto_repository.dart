@@ -43,6 +43,9 @@ class MockSecretoRepository implements SecretoRepository {
     'p-carol': [],
   };
 
+  /// The token [recoverAccess] accepts: it brings back Bruno.
+  static const recoveryToken = 'mock-recovery-token-0123456789abcdefghij';
+
   /// Runs the draw now: this device's participant draws Ana Paula.
   void simulateDraw() => _drawn = true;
 
@@ -115,6 +118,28 @@ class MockSecretoRepository implements SecretoRepository {
     _participants.add(me);
     _wishlists[me.id] = [];
     _me = me;
+    return _event();
+  }
+
+  @override
+  Future<SecretEvent> recoverAccess({
+    required String token,
+    String? code,
+  }) async {
+    await _wait();
+    if (token != recoveryToken) {
+      throw const SecretoException(
+        SecretoErrorCode.unauthorized,
+        'Esse acesso não vale mais. Peça um novo para quem organiza.',
+      );
+    }
+    if (code != null && code.toUpperCase() != this.code) {
+      throw const SecretoException(
+        SecretoErrorCode.validation,
+        'Esse acesso é de outro amigo secreto.',
+      );
+    }
+    _me = _participants.firstWhere((p) => p.id == 'p-bruno');
     return _event();
   }
 
