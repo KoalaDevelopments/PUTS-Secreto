@@ -115,6 +115,8 @@ Only while `status = "open"` (else `409 event_closed`). Also deletes their wishl
 Issues a new participant token and invalidates the previous one (lost phone, reinstall).
 → `200 { token: string }`
 
+The admin panel hands it to the participant as a recovery link, `<joinUrl>#t=<token>`. The token goes in the URL fragment so it never reaches the server (or its request logs); the app reads it, checks it with `GET /me` and stores it. Same paths as the invite link, so Universal Links / App Links already match.
+
 ### `POST /admin/events/:eventId/exclusions`
 Body: `{ giverId: string, receiverId: string, mutual?: boolean /* default true */ }`
 Only while `status = "open"`. `giverId !== receiverId`. Duplicates are ignored (idempotent).

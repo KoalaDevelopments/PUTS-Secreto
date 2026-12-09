@@ -12,6 +12,15 @@ export function shareLinkFor(event: Pick<Event, "code" | "joinUrl">): string {
   return `${FALLBACK_BASE_URL.replace(/\/+$/, "")}/j/${encodeURIComponent(event.code)}`;
 }
 
+/**
+ * Link that restores a participant's access on a new device: the invite link
+ * with the reissued token in the fragment (`/j/CODE#t=TOKEN`). The fragment
+ * never reaches the server, so the token stays out of request logs.
+ */
+export function recoveryLinkFor(event: Pick<Event, "code" | "joinUrl">, token: string): string {
+  return `${shareLinkFor(event)}#t=${encodeURIComponent(token)}`;
+}
+
 /** "2026-12-24" -> "24/12/2026" (no timezone shift: it's a calendar date). */
 export function formatEventDate(date: string | null | undefined): string {
   if (!date) return "";
